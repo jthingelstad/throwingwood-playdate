@@ -166,6 +166,9 @@ throw.tune = {
 	arcSkip = 2,          -- the first points (at the hand, under the camera) are left out
 	arcWidth = 2,         -- px
 	arcDot = 2,           -- px: a drill's path dot (drawArc)
+	climbDot = 1,         -- px: a drill's dot on the climb to the top of its flight, dithered
+	shadowWidth = 2,      -- px: a drill's flight on the grass, dashed, to the landing spot
+	shadowDashes = 14,    -- dashes along it
 	arcFitFrom = 6,       -- the plan view (camera.shoulder) keeps the arc on screen from this point
 	                      -- on; before it (the first quarter, near the hand) only inside the
 	                      -- sides: it may rise in from the lower edge
@@ -2156,6 +2159,24 @@ drawArc = function(s, c)
 	-- the dashes were read as a line on the ground; the landing spot drawn over it after
 	-- covers the dots that climb through it); a baton's stays dashed
 	local dots = s.drill
+	if dots then
+		-- the flight's shadow on the grass (the web's 3.2.34): dashes from the thrower
+		-- to the landing spot's rim, the clear line to where the kubb comes down
+		local run = math.sqrt(vx * vx + vy * vy) * T
+		local stop = run > t.markerRadius and T * (1 - t.markerRadius / run) or 0
+		local m = t.shadowDashes * 2
+		gfx.setLineWidth(t.shadowWidth)
+		local qx, qy = camera.project(c, x0, y0, 0)
+		for i = 1, m do
+			local tt = stop * i / m
+			local sx, sy = camera.project(c, x0 + vx * tt, y0 + vy * tt, 0)
+			if sx and qx and i % 2 == 1 then gfx.drawLine(qx, qy, sx, sy) end
+			qx, qy = sx, sy
+		end
+	end
+	-- the top of the flight: before it a drill's dots climb, smaller and dithered, so
+	-- the dots coming down into the spot read as the end of the path
+	local apex = g > 0 and vz / g or 0
 	gfx.setLineWidth(t.arcWidth)
 	local px, py = nil, nil
 	for i = t.arcSkip, n do
@@ -2163,11 +2184,13 @@ drawArc = function(s, c)
 		local sx, sy = camera.project(c, x0 + vx * tt, y0 + vy * tt, h + vz * tt - 0.5 * g * tt * tt)
 		if dots then
 			if sx then
+				local climb = tt < apex
+				local r = climb and t.climbDot or t.arcDot
 				gfx.setColor(gfx.kColorWhite)
-				gfx.fillCircleAtPoint(sx, sy, t.arcDot + 1)
+				gfx.fillCircleAtPoint(sx, sy, r + 1)
 				gfx.setColor(gfx.kColorBlack)
-				if s.planStale then gfx.setDitherPattern(0.5, gfx.image.kDitherTypeBayer2x2) end
-				gfx.fillCircleAtPoint(sx, sy, t.arcDot)
+				if s.planStale or climb then gfx.setDitherPattern(0.5, gfx.image.kDitherTypeBayer2x2) end
+				gfx.fillCircleAtPoint(sx, sy, r)
 			end
 		elseif sx and px and i % 2 == 0 then
 			gfx.drawLine(px, py, sx, sy)
