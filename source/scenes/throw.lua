@@ -165,6 +165,7 @@ throw.tune = {
 	arcPoints = 24,       -- points along the arc, release to landing (every other gap drawn: dashes)
 	arcSkip = 2,          -- the first points (at the hand, under the camera) are left out
 	arcWidth = 2,         -- px
+	arcDot = 2,           -- px: a drill's path dot (drawArc)
 	arcFitFrom = 6,       -- the plan view (camera.shoulder) keeps the arc on screen from this point
 	                      -- on; before it (the first quarter, near the hand) only inside the
 	                      -- sides: it may rise in from the lower edge
@@ -471,6 +472,9 @@ local function replan(s)
 	q.px, q.py, q.tx, q.ty = s.playerX, s.playerY, s.markerX, s.markerY
 	q.meter, q.level = throw.planBy(s)
 	q.release, q.surface, q.spin = s.release, s.surface, kubb and s.spin or 0
+	-- (kubb-engine 3.3.0) a person's drill is aimed where the kubb first touches the
+	-- ground: the circle is the landing, never where the run on and spin leave it
+	q.landing = kubb or nil
 	-- a baton's circle on a piece (a standing target within snapRadius of its
 	-- centre: the piece is in the circle) aims the baton's centre through it at
 	-- the piece's aim height (plan.aimZFor; Tyler's report, 2026-11-16), and
@@ -771,7 +775,20 @@ function throw.new(provider)
 end
 
 local function markerHome(s)
-	s.markerX, s.markerY, s.markerOn = 0, s.lineY + drill.tune.markerStartY, nil
+	local y = s.lineY + drill.tune.markerStartY
+	s.markerX, s.markerY, s.markerOn = 0, y, nil
+	-- (kubb-engine 3.3.0) a drill's circle is where the kubb lands, so the circle offered is
+	-- the landing that brings a clean drill at the default arc and no spin to rest at home
+	-- (the engine's markerHome): only the offer knows the run on
+	local o = plan.stance(0, y, s.lineY, forwardLimit(s), throw.tune.halfWidth, {})
+	local q = { projectile = "kubb", px = o.x, py = o.y, tx = 0, ty = y, release = plan.arcFor("drill"),
+		surface = s.surface, spin = 0 }
+	q.meter, q.level = throw.planBy(s)
+	local sol = plan.solve(q, {})
+	if sol.land and sol.swivel then
+		local my = o.y + sol.land * math.cos(sol.swivel) - s.lineY
+		s.markerX, s.markerY = o.x + sol.land * math.sin(sol.swivel), s.lineY + max(drill.nearFor(true), my)
+	end
 	s.planDirty = true
 end
 
@@ -916,9 +933,10 @@ function throw.reset(s)
 end
 
 -- The circle kept in its area (drill.clampMarker), with the throw's own nearest
--- distance when it has one (s.markerNear: a baton to go may aim short of 3.5 m).
+-- distance when it has one (s.markerNear: a baton to go may aim short of 3.5 m); a
+-- drill's circle is its landing, which may be nearer (kubb-engine 3.3.0, drill.nearFor).
 local function clampMarker(s, mx, my)
-	local cx, cy = drill.clampMarker(mx, my)
+	local cx, cy = drill.clampMarker(mx, my, s.projectile == "kubb")
 	local near = s.markerNear
 	if near and my < cy then
 		cy = my > near and my or near
@@ -2134,12 +2152,26 @@ drawArc = function(s, c)
 	-- a plan waiting for the movement to stop (s.planStale, a kept drive): the last
 	-- good plan's arc, greyed, so it does not pass for the throw from here
 	if s.planStale then gfx.setDitherPattern(0.5, gfx.image.kDitherTypeBayer2x2) end
+	-- a drill's path is a row of dots, a black dot in a white one at each point (2026-12-20:
+	-- the dashes were read as a line on the ground; the landing spot drawn over it after
+	-- covers the dots that climb through it); a baton's stays dashed
+	local dots = s.drill
 	gfx.setLineWidth(t.arcWidth)
 	local px, py = nil, nil
 	for i = t.arcSkip, n do
 		local tt = T * i / n
 		local sx, sy = camera.project(c, x0 + vx * tt, y0 + vy * tt, h + vz * tt - 0.5 * g * tt * tt)
-		if sx and px and i % 2 == 0 then gfx.drawLine(px, py, sx, sy) end
+		if dots then
+			if sx then
+				gfx.setColor(gfx.kColorWhite)
+				gfx.fillCircleAtPoint(sx, sy, t.arcDot + 1)
+				gfx.setColor(gfx.kColorBlack)
+				if s.planStale then gfx.setDitherPattern(0.5, gfx.image.kDitherTypeBayer2x2) end
+				gfx.fillCircleAtPoint(sx, sy, t.arcDot)
+			end
+		elseif sx and px and i % 2 == 0 then
+			gfx.drawLine(px, py, sx, sy)
+		end
 		px, py = sx, sy
 	end
 	gfx.setLineWidth(1)
@@ -2203,6 +2235,19 @@ drawMarker = function(s, c, line)
 	for i = 2 * n + 1, #ringPts do ringPts[i] = nil end
 	local cx, cy = camera.project(c, mx, my, 0)
 	local w = (ringPts[2 * n - 1] - ringPts[n - 1]) * 0.3
+	if s.drill then
+		-- (2026-12-20) a drill's circle is where the kubb first touches the ground: a white
+		-- spot in a thick black ring with a black dot in the middle, no cross (a place, not
+		-- a sight), drawn over the path's dots so none cross it
+		gfx.setColor(gfx.kColorWhite)
+		gfx.fillPolygon(unpack(ringPts))
+		gfx.setColor(gfx.kColorBlack)
+		gfx.setLineWidth(3)
+		gfx.drawPolygon(unpack(ringPts))
+		gfx.setLineWidth(1)
+		if cx then gfx.fillCircleAtPoint(cx, cy, max(2, w * 0.45)) end
+		return
+	end
 	for pass = 1, 2 do
 		gfx.setColor(pass == 1 and gfx.kColorWhite or gfx.kColorBlack)
 		gfx.setLineWidth(pass == 1 and 4 or 2)
@@ -2315,8 +2360,11 @@ function throw.drawFrame(s)
 	-- the target circle: while aiming (the Playdate's only when its plan says
 	-- where), and under a drilled kubb's flight and rest
 	local marker = (aiming and (not s.watching or s.cpuTarget)) or (not aiming and s.thisDrill)
+	local arc = s.mode == "aim" and not s.watching and arcShown(s)
+	-- a drill's path goes under its landing spot (drawMarker covers the dots in it)
+	if arc and s.drill then drawArc(s, cam) end
 	if marker then drawMarker(s, cam, s.drill) end
-	if s.mode == "aim" and not s.watching and arcShown(s) then drawArc(s, cam) end
+	if arc and not s.drill then drawArc(s, cam) end
 
 	local hs = s.hudState
 	hs.playerX, hs.lineY = s.playerX, s.playerY
