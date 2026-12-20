@@ -9,14 +9,13 @@ name: validate
 # in engine-core.json (the engine checkout is not here, so the files are
 # checked against that committed manifest), the Lua tests on Lua 5.4 and the
 # notation gate on the runner's Node. What does not: the pdc build and the
-# Simulator self-tests (they need the Playdate SDK and a Mac). Those run
+# Simulator self-tests (they need the Playdate SDK). Those run
 # locally with `make selftest` before a pull request is opened.
 on:
-  push:
-    branches: [main]
+  workflow_dispatch:
   pull_request:
 
-# A new push to a PR supersedes its running check; main's runs finish.
+# A newer revision of a PR supersedes its running check. No delivery on merge.
 concurrency:
   group: validate-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}

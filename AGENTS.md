@@ -15,10 +15,10 @@ the Playdate's own modules, the notation gate, errors, the notes map):
   home-directory paths and personal details out of files, commit messages and pull requests.
 - `main` takes changes only through a pull request with a green `validate` check on a
   branch that is up to date with `main` (ruleset "main: pull requests on a green
-  validate"). Merges are rebase merges; auto-merge is on; branches are deleted on merge.
+  validate"). Validation runs on the PR and on manual dispatch. Merges are rebase merges; auto-merge is on; branches are deleted on merge.
 - `validate` (`.github/workflows/validate.yml`) runs the vendor check, the Lua tests and
   the notation gate.
-  Before opening a pull request run `make test` and `make selftest` locally: the Simulator
+  Run `make test` and, for game, build or test changes, `make selftest` locally before a PR: the Simulator
   cannot run on GitHub.
 - Codex reviews every pull request. Read its inline findings and fix or answer each one
   before calling the work done. Jamie's standing approval: merge your own pull request once
