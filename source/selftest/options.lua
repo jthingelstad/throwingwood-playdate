@@ -24,7 +24,7 @@ tw.selftest.scenarios.options = {
 			for _, row in ipairs(s.rows) do
 				if row.key == "surface" then error("a SURFACE row is shown") end
 			end
-			if #s.rows ~= 4 then error(#s.rows .. " rows in PASS + PLAY, want 4") end
+			if #s.rows ~= 5 then error(#s.rows .. " rows in PASS + PLAY, want 5 (STACKING since kubb-engine 3.3.0)") end
 			-- an older build's kept choice: surface 3 was Snow
 			local kept = tw.matchopts.valid { surface = 3, opening = 2 }
 			if tw.matchopts.value(kept, "surface") ~= "Grass" then error("a kept snow did not read back as grass") end
