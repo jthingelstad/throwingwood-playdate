@@ -717,9 +717,10 @@ function scene.new(provider, opts)
 		s.m.raising = personRaising(s)
 	else
 		-- the surface and opening from the match options (scenes/options)
+		-- (kubb-engine 3.3.0) Kubb Stacking from the STACKING row (core/matchopts.apply)
 		s.m = cmatch.new { start = now(), surface = s.opts.surface or "Grass", opening = s.opts.opening,
 			teams = cpuLevel(teams(s.opts), s.cpu, s.opts.computer), mode = s.cpu and "Vs Playdate" or nil,
-			cpu = cpuSides(s.cpu), raising = personRaising(s) }
+			cpu = cpuSides(s.cpu), raising = personRaising(s), stacking = s.opts.stacking }
 	end
 	if s.opts.seed then s.rng = autothrow.rng(s.opts.seed) end
 	-- a resumed match raising for itself goes on doing so: the save's autoRaise
