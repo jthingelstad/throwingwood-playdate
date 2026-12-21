@@ -17,14 +17,16 @@ the Playdate's own modules, the notation gate, errors, the notes map):
   branch that is up to date with `main` (ruleset "main: pull requests on a green
   validate"). Validation runs on the PR and on manual dispatch. Merges are rebase merges; auto-merge is on; branches are deleted on merge.
 - `validate` (`.github/workflows/validate.yml`) runs the vendor check, the Lua tests and
-  the notation gate.
-  Run `make test` and, for game, build or test changes, `make selftest` locally before a PR: the Simulator
-  cannot run on GitHub. Then `make selftest-check` must pass on the commit you push (the
-  last run passed, on HEAD, with a clean tree and every scenario); put the line it prints
-  in the pull request. A commit after the run needs a new run.
+  the notation gate. `selftest` (`.github/workflows/selftest.yml`) runs every Simulator
+  scenario on GitHub's Linux runners in ten shards (about 3 minutes) and `make
+  selftest-check` over their merged proof; a change only to docs passes it without a run.
+  Run `make test` locally before a PR, and `make selftest` for game, build or test changes
+  while you work; the `selftest` check on the pull request is the proof that every
+  scenario passed on the commit pushed (no line to paste). `selftest-mac` runs the same on
+  macOS on main: its frames match a local Mac run, the Linux job's do not.
 - Codex reviews every pull request. Read its inline findings and fix or answer each one
   before calling the work done. Jamie's standing approval: merge your own pull request once
-  `validate` is green and Codex is handled.
+  `validate` and `selftest` are green and Codex is handled.
 - Installing a build on Jamie's Playdate and publishing one (the zip on
   files.thingelstad.com, the Playdate games site, the Catalog) need his word each time.
 - Where it runs: the cloud environment has the Playdate SDK and runs `make selftest`

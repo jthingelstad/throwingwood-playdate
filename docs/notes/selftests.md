@@ -20,14 +20,30 @@ Subsystem notes moved out of `AGENTS.md` (2026-11-17). The hard rules are also i
   (pass or fail, the commit, the scenarios, the seconds); a run on uncommitted changes in
   `source/`, `tools/`, `tests/` or the Makefile records no commit. `make selftest-check`
   fails unless the last run passed on HEAD with a clean tree over exactly today's
-  scenarios, and a pull request carries the line it prints.
-- Why GitHub does not run them (looked at 2026-12-21): the Linux Simulator runs headless
-  under xvfb (the cloud environment does it), so 88 scenarios in about 10 minutes would
-  fit 5 minutes in three or four shards. But the SDK licence (`SDK_LICENSE.md`, 1.0) grants
-  a non-transferable licence to install and use the SDK and forbids distributing or
-  transferring it; it says nothing of hosted CI machines, and a cached SDK in Actions
-  would be a copy held by GitHub. It does not clearly allow a hosted runner, so CI stays
-  without the Simulator until Panic says it may (or a self-hosted runner on Jamie's Mac).
+  scenarios.
+- **On GitHub** (Jamie, 2026-12-21: installing the SDK on a hosted runner is a use the
+  licence intends). `.github/workflows/selftest.yml`, on every pull request and on main:
+  ten Linux shards (`ubuntu-24.04`), each downloading SDK `SDK_VERSION` from Panic and
+  checking its SHA-256 (never cached or uploaded; Ubuntu's packages for the Simulator are
+  cached), running its part of the scenarios (`tools/selftest-shard.mjs`, longest first by
+  `tools/selftest-times.json`, a Mac run's seconds: add a new scenario's there) as `make
+  selftest SCENARIOS=...` under xvfb with `SDL_AUDIODRIVER=dummy` (a runner has no sound
+  card; without it the Simulator quits at launch). The `selftest` job merges the shards'
+  `result.json` (`selftest-proof.mjs merge`: one commit, every scenario once, all passed)
+  and runs `make selftest-check`; that check is the pull request's proof. A change only to
+  `docs/` or `.md` files runs no shard and passes. About 3 minutes wall clock: setup 25 s,
+  shards 80 to 120 s.
+- The Linux x86 Simulator plays whole matches differently from a Mac's (match-whole: 22
+  turns on Linux, 6 on a Mac; the physics-step and draw-call counts agree), so compare
+  frames only between runs on the same platform. `.github/workflows/selftest-mac.yml`
+  runs the same scenarios on macOS (`macos-15`, five shards) on main and by hand, with the
+  SDK from Homebrew's `playdate-simulator` cask: it plays the same matches as a local Mac
+  run, and its artifacts keep the 1x frames for 30 days, main's reference for frame
+  comparisons. It stops unless the cask installed `SDK_VERSION`, so a new SDK is never
+  taken for a regression. It needs `ShowPerfWarning=0` in `~/Library/Preferences/com.panic.Playdate
+  Simulator.ini`, or the first launch's "Heads up!" alert holds the game, and coreutils for
+  `timeout`. macOS runners start at most a few at a time, so it takes about 12 minutes,
+  which is why it is not the pull request gate.
 - The Simulator (SDK 3.1.2) often segfaults as it quits, after the scenario has written its
   marker; now and then the crash leaves it hanging until the timeout (`SIM_TIMEOUT`, 300 s). The Makefile
   counts a timed-out run by its `DONE` marker when there is one (and says so), so these

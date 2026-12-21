@@ -17,8 +17,11 @@ before working in the part it covers.
   Every run ends by writing `build/selftest/result.json` (`tools/selftest-proof.mjs`):
   pass or fail, the commit (none when `source/`, `tools/`, `tests/` or the Makefile had
   uncommitted changes), the scenarios and the seconds.
+- `make scenarios`: today's scenario names (CI shards them). `make selftest
+  SCENARIOS="a b"` runs only those.
 - `make selftest-check`: fails unless that record says the last run passed on HEAD, with
-  a clean tree, over exactly today's scenarios; prints the line for the pull request.
+  a clean tree, over exactly today's scenarios, and prints one line (CI's `selftest` job
+  runs it over the shards' merged proof).
 - `make vendor-sync TAG=vX.Y.Z` and `make vendor-check`: see "The core is vendored".
 - `make bench`: the physics benchmark on the desktop (`tools/bench.lua`; `--micro` adds
   `device/microbench`). The device side: `docs/notes/performance.md`.

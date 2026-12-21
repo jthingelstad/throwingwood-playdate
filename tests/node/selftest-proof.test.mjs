@@ -44,3 +44,22 @@ test('a scenario added or removed since the run is named', t => {
 test('record refuses a result that is neither pass nor fail', t => {
   assert.throws(() => proof(t, HEAD, 'ok'), /pass or fail/);
 });
+
+test('shards merge into one proof: same commit, each scenario once, the slowest shard\'s time', async () => {
+  const { merge } = await import('../../tools/selftest-proof.mjs');
+  const part = (scenarios, seconds, extra = {}) =>
+    ({ commit: HEAD, result: 'pass', scenarios, seconds, finished: '2026-12-21T00:00:0' + seconds % 10 + 'Z', ...extra });
+  const { proof, found } = merge([part(['title'], 61), part(['hello'], 75)]);
+  assert.deepEqual(found, []);
+  assert.deepEqual(proof.scenarios, ALL);
+  assert.equal(proof.seconds, 75);
+  assert.equal(proof.shards, 2);
+  assert.deepEqual(problems(proof, HEAD, false, ALL), []);
+  const failed = merge([part(['title'], 1), part(['hello'], 2, { result: 'fail' })]);
+  assert.match(failed.found.join(), /a shard failed \(hello\)/);
+  assert.match(problems(failed.proof, HEAD, false, ALL).join(), /failed/);
+  assert.match(merge([part(['title'], 1), part(['hello'], 2, { commit: 'b'.repeat(40) })]).found.join(), /different commits/);
+  assert.match(merge([part(['title'], 1), part(['title', 'hello'], 2)]).found.join(), /ran twice: title/);
+  assert.match(merge([]).found.join(), /no shard results/);
+  assert.match(problems(merge([part(['title'], 1)]).proof, HEAD, false, ALL).join(), /not run: hello/);
+});

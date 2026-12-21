@@ -31,7 +31,7 @@ SIM_TIMEOUT := 300
 SCENARIOS := $(filter-out runner _%,$(basename $(notdir $(wildcard source/selftest/*.lua))))
 SOURCES   := $(shell find source -type f)
 
-.PHONY: sync-notation vendor-sync vendor-check vendor-check-tag build test test-lua test-node games realgames physfuzz mjref selftest selftest-check bench clean release
+.PHONY: sync-notation vendor-sync vendor-check vendor-check-tag build test test-lua test-node games realgames physfuzz mjref selftest selftest-check scenarios bench clean release
 
 build: $(PDX)
 
@@ -109,6 +109,10 @@ selftest: build
 # every scenario there is today. It prints the line to put in the pull request.
 selftest-check:
 	@"$(NODE)" tools/selftest-proof.mjs check "$(OUT)" $(SCENARIOS)
+
+# Today's scenarios, space separated (CI splits them into shards: tools/selftest-shard.mjs).
+scenarios:
+	@echo $(SCENARIOS)
 
 # The physics benchmark on the desktop (the device runs the same scenario from
 # the practice pitch's System Menu "Pitch: bench", shown with the debug file).

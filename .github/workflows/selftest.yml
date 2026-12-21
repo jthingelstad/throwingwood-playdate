@@ -1,0 +1,173 @@
+name: selftest
+
+# The Simulator self-tests (`make selftest`, every scenario) on GitHub's runners, split
+# into shards that run side by side, and `make selftest-check` over the shards' merged
+# proof: the same proof a local run gives, that every scenario passed on this commit.
+#
+# The Playdate SDK (Linux, the version pinned below, checked against its SHA-256) is
+# downloaded from Panic on each shard and unpacked in the runner's temp folder. It is
+# never committed, cached, or uploaded: the artifacts hold only the game's own markers,
+# logs and frames. The Simulator runs headless under xvfb-run, as in the Throwing Wood
+# cloud environment (docs/notes/selftests.md). Only Ubuntu's own packages for it are kept
+# in this repository's Actions cache, so a slow mirror cannot eat the time budget.
+#
+# The Linux x86 Simulator plays whole matches differently from a Mac's (the float maths
+# differ), so its frames are not compared with a Mac run: this job is pass or fail. The
+# Mac reference, whose frames match a local Mac run, is selftest-mac.yml.
+#
+# A change only to docs (docs/ or any .md file) runs no shard; the `selftest` job still
+# reports, as passed, so it can be a required check.
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: selftest-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions: {}
+
+env:
+  SDK_VERSION: 3.1.2
+  SDK_SHA256: 7e3d912611e82f79007afd2a3a9e68a19c8bfc7025b5f761805f21368470d793
+  SHARDS: 10
+
+jobs:
+  changes:
+    name: what changed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      run: ${{ steps.diff.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          run=true
+          if [ "$EVENT" != workflow_dispatch ] && [ -n "$BASE" ] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            files=$(git diff --name-only "$BASE...$HEAD_SHA")
+            echo "$files"
+            if [ -n "$files" ] && ! echo "$files" | grep -qvE '^docs/|\.md$'; then run=false; fi
+          fi
+          echo "run=$run" | tee -a "$GITHUB_OUTPUT"
+
+  shard:
+    name: shard ${{ matrix.shard }}
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    env:
+      PLAYDATE_SDK_PATH: ${{ github.workspace }}/../PlaydateSDK
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The Playdate SDK, from Panic
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/sdk.tar.gz" \
+            "https://download.panic.com/playdate_sdk/Linux/PlaydateSDK-$SDK_VERSION.tar.gz"
+          echo "$SDK_SHA256  $RUNNER_TEMP/sdk.tar.gz" | sha256sum -c -
+          mkdir -p "$PLAYDATE_SDK_PATH"
+          tar -xzf "$RUNNER_TEMP/sdk.tar.gz" -C "$PLAYDATE_SDK_PATH" --strip-components 1
+          rm "$RUNNER_TEMP/sdk.tar.gz"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/apt-debs
+          key: selftest-apt-ubuntu-24.04-${{ hashFiles('.github/workflows/selftest.yml') }}
+          restore-keys: selftest-apt-ubuntu-24.04-
+      - name: The Simulator's libraries, Xvfb and Lua
+        run: |
+          pkgs="xvfb xauth lua5.4 libwebkit2gtk-4.1-0 libgtk-3-0t64"
+          mkdir -p ~/apt-debs/partial
+          install() { sudo timeout 240 apt-get install -y -q --no-install-recommends -o Dir::Cache::Archives="$HOME/apt-debs" "$@" $pkgs; }
+          # from the cache alone first (fails at once on a miss); else refresh the index,
+          # which the runner image may hold stale (a stale one meets 404s and slow mirrors)
+          install --no-download || { sudo timeout 120 apt-get update -q && install; }
+          sudo chown -R "$USER" ~/apt-debs
+          missing=$(ldd "$PLAYDATE_SDK_PATH/bin/PlaydateSimulator" | grep 'not found' || true)
+          if [ -n "$missing" ]; then echo "$missing"; exit 1; fi
+      - name: This shard's scenarios
+        id: list
+        run: |
+          list=$(node tools/selftest-shard.mjs ${{ matrix.shard }} "$SHARDS" $(make -s scenarios))
+          echo "$list"
+          echo "scenarios=$list" >> "$GITHUB_OUTPUT"
+      - name: make selftest
+        env:
+          LIST: ${{ steps.list.outputs.scenarios }}
+          # a runner has no sound card; without one the Simulator's SDL quits at launch
+          SDL_AUDIODRIVER: dummy
+        run: make selftest SCENARIOS="$LIST"
+      - name: The shard's proof, markers and logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: selftest-shard-${{ matrix.shard }}
+          path: |
+            build/selftest/result.json
+            build/selftest/*.done
+            build/selftest/*.log
+          retention-days: 7
+          if-no-files-found: warn
+      - name: The shard's frames (on failure)
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: selftest-frames-${{ matrix.shard }}
+          path: build/selftest/*.png
+          retention-days: 7
+          if-no-files-found: ignore
+
+  selftest:
+    name: selftest
+    needs: [changes, shard]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Docs only
+        if: needs.changes.outputs.run == 'false'
+        run: echo "Only docs changed; no scenario ran."
+      - name: Every shard passed
+        if: needs.changes.outputs.run != 'false'
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          SHARDS_RESULT: ${{ needs.shard.result }}
+        run: |
+          echo "changes: $CHANGES, shards: $SHARDS_RESULT"
+          [ "$CHANGES" = success ] && [ "$SHARDS_RESULT" = success ]
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: needs.changes.outputs.run != 'false'
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.changes.outputs.run != 'false'
+        with:
+          pattern: selftest-shard-*
+          path: ${{ runner.temp }}/shards
+      - name: make selftest-check over the merged shards
+        if: needs.changes.outputs.run != 'false'
+        run: |
+          mkdir -p build/selftest
+          node tools/selftest-proof.mjs merge build/selftest "$RUNNER_TEMP"/shards/*/result.json
+          make selftest-check NODE=node
