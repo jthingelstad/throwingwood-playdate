@@ -1,9 +1,10 @@
 -- The throw scene's cameras for the Playdate's throws (scenes/throw): throw.showAim,
 -- the end camera (throw.endCamera) and the watch camera, and throw.autoLaunch with the
 -- clean swing it fires. scenes/throw imports it partway through its own load and hands it
--- fire, aimCamera, clearLast, replan and showAt through tw.throwparts. It takes back
--- autoFire, turnCam, watchLaunch and watchFrame, which the flight and the Playdate's swing
--- call. Its tables are made once, here, and the watch camera's in throw.new.
+-- fire, aimCamera, clearLast, replan and showAt through tw.throwparts. It gives back
+-- autoFire, which the Playdate's swing calls, and watchLaunch and watchFrame, which the
+-- flight calls (scenes/throw/flight, through parts.linkFlight). Its tables are made once:
+-- here, and the watch camera's in throw.new.
 import "core/tw"
 
 local camera, pitch, plan = tw.camera, tw.pitch, tw.plan
@@ -211,5 +212,4 @@ function throw.autoLaunch(s, a)
 	showAt(s, 0)
 end
 
-parts.autoFire, parts.turnCam, parts.watchLaunch, parts.watchFrame = autoFire, turnCam, watchLaunch,
-	watchFrame
+parts.autoFire, parts.watchLaunch, parts.watchFrame = autoFire, watchLaunch, watchFrame
