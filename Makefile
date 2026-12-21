@@ -111,17 +111,20 @@ clean:
 
 # A build for friends to sideload (play.date/account/sideload takes a zipped
 # .pdx): from a clean build/, so nothing stale rides along, zipped as
-# build/ThrowingWood-<version>.pdx.zip. Raise buildNumber in source/pdxinfo for
-# each one, or a Playdate that has the last one will not take it, and the same
-# pair in source/device/version.lua (the title shows it): the release stops
-# first when the two disagree.
+# build/ThrowingWood-<version>.pdx.zip. source/pdxinfo is the version's one source
+# (device/version reads it through playdate.metadata). It refuses first unless
+# buildNumber is above the last release tag's and v<version> is not tagged yet (a
+# Playdate that has the last build will not take an equal one), and ends by printing
+# the ZIP's size and SHA-256 and the tag to create once it is published
+# (tools/release-check.mjs; it creates no tag).
 VERSION := $(shell sed -n 's/^version=//p' source/pdxinfo)
 release:
+	"$(NODE)" tools/release-check.mjs before
 	"$(LUA)" tests/lua/run.lua tests/lua/test_version.lua
 	$(MAKE) clean
 	$(MAKE) build
 	cd build && zip -qr -X ThrowingWood-$(VERSION).pdx.zip ThrowingWood.pdx -x '*.DS_Store'
-	@echo "build/ThrowingWood-$(VERSION).pdx.zip"
+	"$(NODE)" tools/release-check.mjs after build/ThrowingWood-$(VERSION).pdx.zip
 
 # Refresh the vendored notation parser and scorer (the gate over the game files
 # the self-tests write) from a pk-kubb-score checkout, then show what changed.

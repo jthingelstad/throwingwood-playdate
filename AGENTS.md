@@ -38,9 +38,9 @@ the Playdate's own modules, the notation gate, errors, the notes map):
 `make build`, `make test` (the vendor check, the Lua tests and the notation gate's tests),
 `make selftest` (every scenario in the Simulator; use this target when a Playdate is
 attached) and `make selftest-check` (the proof that the last run passed on HEAD). The core's tests and measuring tools are kubb-engine's: run them there.
-Releasing (`make release`: raise `version` and `buildNumber` in `source/pdxinfo` and the
-same pair in `source/device/version.lua`) and every other target: docs/AGENT-REFERENCE.md
-"Commands".
+Releasing (`make release`: raise `version` and `buildNumber` in `source/pdxinfo`, the one
+source; it refuses a build number not above the last release tag's) and every other
+target: docs/AGENT-REFERENCE.md "Commands".
 
 Tools are called by full path: SDK at `~/Developer/PlaydateSDK` (no `PLAYDATE_SDK_PATH`),
 `/opt/homebrew/opt/lua@5.4/bin/lua5.4` (keg-only), `/opt/homebrew/bin/node`. Install

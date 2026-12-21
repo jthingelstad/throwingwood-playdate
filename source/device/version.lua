@@ -1,7 +1,8 @@
--- The game's version: the same pair as source/pdxinfo (`version` and
--- `buildNumber`), which is the source of truth. tests/lua/test_version.lua
--- fails when the two disagree, and `make release` runs that test first. Raise
--- both together for every release.
+-- The game's version, read from source/pdxinfo (`version` and `buildNumber`), its one
+-- source: on the Playdate and in the Simulator the SDK reads that file for us and
+-- main.lua hands it over as tw.pdxinfo; the desktop tests (tests/lua/run.lua) read the
+-- same file into tw.pdxinfo. Raise both fields there for every release (`make release` refuses a
+-- build number that is not above the last release tag's).
 --
 -- text is what a player sees: the game's version and, in parentheses, the
 -- Kubb Engine's ("1.0.0 (1.0.0)"), read from the engine's own version.lua
@@ -11,8 +12,14 @@
 import "core/tw"
 import "engine/version"
 
-local VERSION <const> = "3.2.0"
-local BUILD <const> = 31
+local version = {}
 
-local engine = tw.engine and tw.engine.version or "?"
-tw.version = { version = VERSION, build = BUILD, engine = engine, text = VERSION .. " (" .. engine .. ")" }
+-- tw.version from the pdxinfo fields (strings, as playdate.metadata gives them).
+function version.make(meta, engine)
+	local v, b = meta and meta.version or "?", tonumber(meta and meta.buildNumber)
+	engine = engine or "?"
+	return { version = v, build = b, engine = engine, text = v .. " (" .. engine .. ")" }
+end
+
+tw.version = version.make(tw.pdxinfo, tw.engine and tw.engine.version)
+tw.versionOf = version
