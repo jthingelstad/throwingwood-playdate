@@ -9,4 +9,4 @@ The saved data of the released build (tag `v3.2.0`, Kubb Engine 3.2.0), as `test
   - `togo`: `match-togo-off`, a match in progress with THROW TO GO off.
 - **From the desktop.** A self-test run never writes `crank`, `howto`, `matchopts`, `togo`, `watch`, `teams`, `drills` or `practice`. `make-small.lua` wrote them with build 31's own modules and the exact expressions its scenes write.
 
-What the game does with each file at launch, and why, is in `docs/notes/match.md` ("Saves from another engine") and in the test.
+`tests/lua/test_saves31.lua` loads each file under desktop Lua. The `saves-31` self-test loads each one in the Simulator: it writes the file's bytes into the Data folder under a `selftest-` key and reads them back through the game's own loaders. What the game does with each file at launch, and why, is in `docs/notes/match.md` ("Saves from another engine").

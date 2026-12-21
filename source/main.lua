@@ -164,6 +164,7 @@ import "selftest/crank-flip-mid"
 import "selftest/crank-flip-flight"
 import "selftest/crank-nudge"
 import "selftest/throw-fields"
+import "selftest/saves-31"
 
 -- every screen and core/scenes' catalogue on one table (see the import of core/scenes)
 assert(tw.scenes.throw and tw.scenes.title and tw.scenes.get, "tw.scenes lost a screen or the catalogue")
