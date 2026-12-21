@@ -76,7 +76,9 @@ games realgames physfuzz mjref:
 selftest: build
 	@rm -rf build/selftest
 	@mkdir -p build/selftest
-	@fail=0; for s in $(SCENARIOS); do \
+	@rev=$$(git rev-parse HEAD) || exit 1; \
+	if [ -n "$$(git status --porcelain -- source tools Makefile tests)" ]; then rev=; fi; \
+	fail=0; for s in $(SCENARIOS); do \
 	  rm -f "$(SIMDATA)/$$s.done"; \
 	  start=$$(date +%s); \
 	  timeout -k 5 $(SIM_TIMEOUT) $(SIMRUN) "$(SIM)" "$(CURDIR)/$(PDX)" selftest=$$s out="$(OUT)" > "$(OUT)/$$s.log" 2>&1; \
@@ -84,8 +86,8 @@ selftest: build
 	  "$(NODE)" tools/selftest-result.mjs "$$s" "$(GAMEDATA)" "$(OUT)" "$$rc" "$$secs" "$(SIM_TIMEOUT)" || fail=1; \
 	done; \
 	if [ -d "$(OUT)/games" ]; then "$(NODE)" tests/node/notation-gate.mjs "$(OUT)/games" || fail=1; fi; \
-	if [ "$$fail" = 0 ] && [ -z "$$(git status --porcelain -- source tools Makefile tests)" ]; then \
-	  git rev-parse HEAD > "$(OUT)/commit" && printf '%s\n' $(SCENARIOS) > "$(OUT)/scenarios" || fail=1; \
+	if [ "$$fail" = 0 ] && [ "$$rev" = "$$(git rev-parse HEAD)" ] && [ -z "$$(git status --porcelain -- source tools Makefile tests)" ]; then \
+	  echo "$$rev" > "$(OUT)/commit" && printf '%s\n' $(SCENARIOS) > "$(OUT)/scenarios" || fail=1; \
 	fi; \
 	exit $$fail
 

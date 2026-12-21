@@ -102,7 +102,7 @@ tw.selftest.scenarios.interface = {
 		elseif f <= 15 then
 			local options = tw.scenes.options
 			local o = options.new(tw.input.scripted({}), "match", { scripted = true })
-			o.row, o.togo = 4, f == 14
+			o.row, o.togo = #o.rows, f == 14
 			assert(o.rows[o.row].key == "togo")
 			for _, row in ipairs(o.rows) do
 				assert(ui.label():getTextWidth(options.labels[row.key] or row.label) < options.tune.valueX - options.tune.labelX)
