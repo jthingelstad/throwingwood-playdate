@@ -68,8 +68,9 @@ one global `tw` and return nothing (docs/AGENT-REFERENCE.md "Modules and `import
   bit-exact) and its notes, tests and tools are in kubb-engine's `AGENTS.md`.
 - Playdate-only pure modules live in `source/device/`, tested on the desktop like the core
   and kept free of `playdate.*`. In per-frame paths avoid making tables or closures. The
-  engine's tune values the Playdate sets differently are in `source/device/enginetune.lua`,
-  each with its measurement, never in `source/core`. Import `core/scenes` first in any new
+  engine's tune values the Playdate plays differently are the engine's `handheld` profile
+  (`core/profile`), which `source/device/enginetune.lua` names and where each value's
+  measurement stays; never in `source/core`. Import `core/scenes` first in any new
   entry point. Detail: docs/AGENT-REFERENCE.md "The core is vendored: the Playdate's own
   modules".
 

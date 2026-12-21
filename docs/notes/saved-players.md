@@ -169,7 +169,7 @@ initials, then more letters, `gr`, `gu`).
   a typed name edits its text; a new name opens on a rolled one. Self-tests `names`,
   `players`, `teams`.
 - **16 letters.** `core/names` cuts a name at `names.max` (10) wherever the roster, the
-  lineup and the load clean one; `device/enginetune` sets it to `namegen.max` (16) at launch.
+  lineup and the load clean one; the engine's `handheld` profile, which `device/enginetune` names at launch, sets it to `namegen.max` (16).
   Self-test `names-fit` measures every generated name in the game's faces (widest: player
   140 px, team 148 px in the label face; 189 in display 16; about 380 in display 32) and
   checks each place's last fallback: the rail (146 px before the pips), TEAMS (cut, as
