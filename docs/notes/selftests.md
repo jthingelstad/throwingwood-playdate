@@ -225,6 +225,11 @@ Subsystem notes moved out of `AGENTS.md` (2026-11-17). The hard rules are also i
   `autoreset`, and `bench` (the Bench screen; its note has the Simulator's figures, which
   are the Mac's, not the device's). They set the target circle (and the arc) in `setup`
   and throw the plan's clean swing (`planned`): the default aim is the circle on b3.
+- `throw-fields`: the throw scene's public table `tw.scenes.throw` has these 49 fields,
+  each with its type, and `throw.tune` these 52 names. Other scenes, `main.lua` and the
+  self-tests reach the scene through them, and code that moves out of `scenes/throw.lua`
+  into `scenes/throw/` keeps every one. A field added on purpose goes into the list in the
+  same pull request. One frame, the two counts.
 - `corepieces` (game 1.3.0, docs/notes/performance.md "Engine 1.7"): in the game as built,
   every faithful switch of the 1.7 core is off, the pieces and the computer's hand are the
   core's (`device/corepieces.check`), `cpu.tune.king.step` is 0.3 and `throw.tune.halfRateM`
