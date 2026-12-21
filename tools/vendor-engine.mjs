@@ -10,14 +10,18 @@
 //   node tools/vendor-engine.mjs check           fail if source/core or
 //                                                source/engine/version.lua differs
 //                                                from engine-core.json
+//   node tools/vendor-engine.mjs check --tag     the same, and fail unless an engine
+//                                                checkout is present to check it
+//                                                against the tag (CI fetches the tag)
 //
 // The engine is read from a checkout through git, at the tag and never from its
 // working tree: $KUBB_ENGINE, else ../kubb-engine beside this repository. sync
 // refuses a tag whose files disagree with that tag's engine.json. check always
 // compares source/core with engine-core.json (the file list and a sha256 per
 // file), and when an engine checkout is present it also compares engine-core.json
-// with the tag's engine.json and commit; without one (CI) it says so and passes on
-// the first part alone.
+// with the tag's engine.json and commit and the tag's own core/ and version.lua
+// bytes; without one it says so and passes on the first part alone, unless given
+// --tag (CI fetches the manifest's tag from the public repository and passes it).
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -140,11 +144,17 @@ if (mode === 'sync') {
   const bad = compare(vendored(), m.files || {}, 'source/core', 'engine-core.json');
   if (bad.length) fail('source/core or source/engine does not match engine-core.json (never edit them; make vendor-sync):\n  ' + bad.join('\n  '));
   const dir = engineDir();
+  if (!dir && process.argv.includes('--tag'))
+    fail(`check --tag: no kubb-engine checkout to read ${m.tag} from (set KUBB_ENGINE)`);
   if (!dir) {
     console.log(`source/core and source/engine match engine-core.json (kubb-engine ${m.tag}, ${Object.keys(m.files).length} files); no kubb-engine checkout, so not checked against the tag`);
   } else {
-    const { commit, engine } = readTag(dir, m.tag);
+    const { commit, engine, files, version } = readTag(dir, m.tag);
     const more = compare(m.files, engineCore(engine), 'engine-core.json', `${m.tag}'s engine.json`);
+    // and the tag's own bytes, so a manifest edited with the core cannot pass
+    const tagged = Object.fromEntries(Object.entries(files).map(([f, b]) => [f, sha(b)]));
+    if (version) tagged[VERSION_FILE] = sha(version);
+    more.push(...compare(m.files, tagged, 'engine-core.json', `${m.tag}'s files`));
     if (commit !== m.commit) more.push(`${m.tag} is ${commit.slice(0, 7)} in kubb-engine, engine-core.json says ${m.commit.slice(0, 7)}`);
     if (engine.version !== m.version) more.push(`${m.tag}'s engine.json says version ${engine.version}, engine-core.json ${m.version}`);
     if (more.length) fail('engine-core.json does not match kubb-engine:\n  ' + more.join('\n  '));
