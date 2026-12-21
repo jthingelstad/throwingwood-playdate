@@ -6,6 +6,18 @@ import "core/tw"
 import "core/raising"
 import "core/rect"
 import "core/pitch"
+import "device/enginefield"
+
+-- The engine fields read here, checked at load (device/enginefield).
+local need = tw.enginefield.need
+for path, kind in pairs {
+	["raising.kubbRect"] = "function", ["raising.kingRect"] = "function",
+	["raising.tune.searchMax"] = "number", ["rect.eps"] = "number",
+	["rect.pointDistance"] = "function", ["pitch.stakes"] = "table",
+	["pitch.stakeRadius"] = "number",
+} do
+	need("raisecache", path, kind)
+end
 
 local raising, rect, pitch = tw.raising, tw.rect, tw.pitch
 local cos, sin, abs = math.cos, math.sin, math.abs
