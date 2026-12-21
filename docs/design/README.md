@@ -1,5 +1,11 @@
 # The look: Woodcut
 
+> **Historical (2026-12-21).** These boards (`boards/`, `src/`) are the 2026-11-13 design
+> session's spec, kept as the record of the decisions. The game has moved on since (the
+> clock, the timed throw, the title lettering of 3.2.0): the game's frames from
+> `make selftest` are the current look, and `docs/notes/presentation.md` the current
+> rules. Do not update these files to match the game.
+
 The visual spec for Kubb: Throwing Wood, from the design session of 2026-11-13 that answered
 `docs/DESIGN-BRIEF.md`. Jamie approved it the same day ("Design is good... there may be some
 details to work through, but lets build it").

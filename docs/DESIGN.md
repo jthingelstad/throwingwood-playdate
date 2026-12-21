@@ -419,7 +419,7 @@ Rules V4.0 unless a question below changes it.
   out is a punishment kubb (`P`). A kubb out then knocked in is not rethrown; a rescue knocked
   back in is no rescue. A kubb that touches a field kubb in the thrower's own half (II.C.4b)
   is out whatever happens to it later; that field kubb is put back at once. The king toppled
-  by a kubb still loses at once. Details: docs/notes/rules-engine.md "Judged at the final position".
+  by a kubb still loses at once. Details: kubb-engine docs/notes/rules-engine.md "Judged at the final position".
 - **Raising:** see Q2.
 - Opening batons: see Q1. Early base kubbs: see Q3.
 

@@ -27,6 +27,33 @@ telemetry/<day>/bench/perf.json`; when a change is meant to move the device's nu
 first device run on 3.3 should be compared, and written as the baseline if the differences
 are the engine's (3.3 drills and stacking).
 
+## What the self-tests and benches cost in the game
+
+Measured 2026-12-21 (engine 3.3.0, game 3.2.0 build 31 on main) to decide whether the 88
+self-test modules (`source/selftest/`) and the bench code (`benchscreen`, `autobench`,
+`perfbench`, `soak`) should be left out of the game behind a build flag. They are not: the
+cost is small, and the self-tests run against the very build that ships.
+
+Two builds of the same commit: A as it is, B with those files and their imports removed (a
+scratch tree, never committed). Each opened in the Simulator three times. The probe sat
+right after `main.lua`'s last import: a full collection, then `collectgarbage("count")` and
+`playdate.getCurrentTimeMilliseconds()` to a file, then quit.
+
+| | A (as shipped) | B (without) | Difference |
+| --- | --- | --- | --- |
+| `main.pdz` | 778,680 B | 575,625 B | 203 KB (26%) |
+| Lua heap after a full collection at launch | 2,840 KB (3 runs alike) | 2,078 KB | 762 KB |
+| Time from start to the end of the imports (Simulator) | 57, 58, 55 ms | 59, 55, 52 ms | none measurable |
+
+The heap difference is 4.7% of the Playdate's 16 MB. The most a device perf check has seen
+is 2.3 MB (`memMax`, build 29). The launch cost on the device is reading 203 KB more from
+flash. That could not be measured here: no build was installed (the Playdate 3.3 build was
+deferred). Measure it with the device's own probe before revisiting this. Revisit too if
+memory becomes the limit: B's list of files is the flag's list. Leaving files out also
+needs care: `pdc` compiles a file that nothing imports as its own `.pdz`, so a flag must
+drop the files, not only the imports (`core/bench` and `device/microbench` then stay
+behind as orphans).
+
 ## Measuring on the device
 
 The autobench measures a build on the Playdate with nobody pressing anything:
