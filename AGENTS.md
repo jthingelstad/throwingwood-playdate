@@ -96,7 +96,7 @@ docs/AGENT-REFERENCE.md "Rules to know before editing".
   with `noSave`) may touch a player's saved data.
 - **Self-tests**: a scenario must also be imported from `main.lua`. The Simulator connects
   to a Playdate plugged in over USB: do not unplug or reboot it.
-- **On the device**: delete `bench.txt`, `perf.txt` and `perf-mark.txt` once read, and
+- **On the device**: delete `bench.txt`, `perf.txt`, `perf.json` and `perf-mark.txt` once read, and
   `nolock` when the testing is done; never touch
   `traces.jsonl`, `frames.jsonl` or `games/` (players' recordings and games).
 - **Errors**: every frame runs under `xpcall`; failures go to `errors.txt` in the Data

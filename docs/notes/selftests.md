@@ -55,7 +55,9 @@ Subsystem notes moved out of `AGENTS.md` (2026-11-17). The hard rules are also i
 - Files in `source/selftest/` whose names start with `_` are helpers, not scenarios (the
   Makefile skips them). A scenario may set `ctx.note` to a one-line string; the runner
   appends it to the `DONE` marker (the throw scenarios put `avg_ms`/`max_ms` of
-  update + draw there).
+  update + draw there, and `steps=N`, the last throw's physics steps to rest; a scenario
+  with `steps = { n, tol }` fails outside it: `docs/notes/performance.md` "Current budgets
+  and baselines").
 - Throw-scene scenarios use `tw.selftest.throwScenario{ script, shots, check, maxFrames }`
   from `source/selftest/_throw.lua`: `script` is an `input.scripted` step list (or
   `fn(scene)` returning one, called after `setup`, so a swing can be built from the

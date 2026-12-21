@@ -99,8 +99,9 @@ notation, physics, throwing order and tunables are kubb-engine's (its `AGENTS.md
   `render.world.tune` or anything else the caches cannot see, call
   `render.world.invalidate()`. A new HUD part that depends on something must put it in its
   layer's key, or the layer shows a stale image (`make selftest` compares frames with
-  `cache = false` and `true`). Keep the `drawcalls` self-test's flight and impact counts
-  within about 30 of those in `docs/notes/performance.md`.
+  `cache = false` and `true`). The `drawcalls` self-test fails when a kind of frame's mean
+  graphics calls leave its budget, and eight throw scenarios when their physics steps to
+  rest move more than 5% (`docs/notes/performance.md` "Current budgets and baselines").
 - **Saved data**: player keys `p<n>` are never reused; `roster.valid` cleans what the
   datastore gives back and never errors at launch; removing a player deletes the history
   and keeps the game files. Self-test runs put `selftest-` in front of the players files
@@ -117,7 +118,7 @@ notation, physics, throwing order and tunables are kubb-engine's (its `AGENTS.md
   to a Playdate plugged in over USB: do not unplug or reboot it. Screenshots for Jamie are
   the 2x frames.
 - **On the device**: the flag files `autobench`, `perfbench`, `soak`, `nolock` and `debug`
-  go in the game's Data folder (`debug` also records the crank traces, `traces.jsonl`). Read `bench.txt` and `perf.txt` and delete them when done (a `perf-mark.txt` left by
+  go in the game's Data folder (`debug` also records the crank traces, `traces.jsonl`). Read `bench.txt`, `perf.txt` and `perf.json` and delete them when done (a `perf-mark.txt` left by
   the performance check names the step it stalled in; delete it too), delete `nolock` when the
   testing is done, and never touch `traces.jsonl`, `frames.jsonl` or `games/` (players'
   recordings and games).

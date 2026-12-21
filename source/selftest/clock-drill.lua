@@ -15,6 +15,8 @@ local throw = tw.scenes.throw
 local MX, MY = 0.6, 6.2
 
 st.scenarios["clock-drill"] = st.throwScenario {
+	-- physics steps from launch to rest (2026-12-21, engine 3.3.0: 518); docs/notes/performance.md budgets
+	steps = { 518, 26 },
 	setup = function(s)
 		throw.setDrill(s, true)
 		throw.aimAt(s, MX, MY)

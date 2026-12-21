@@ -12,6 +12,8 @@ local st = tw.selftest
 local landedAt = nil
 
 st.scenarios.helicopter = st.throwScenario {
+	-- physics steps from launch to rest (2026-12-21, engine 3.3.0: 457); docs/notes/performance.md budgets
+	steps = { 457, 23 },
 	gesture = "clock", -- the crank as a clock (throw.tune.gesture)
 	script = function(s) return st.planned(s, 40, 0, 200, { shaky = true }) end,
 	shots = {

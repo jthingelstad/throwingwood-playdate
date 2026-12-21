@@ -1,0 +1,163 @@
+{
+  "device": {
+    "machine": "device",
+    "throws": {
+      "cluster 5m": {
+        "toppled": 2,
+        "rest": 10.02,
+        "frames": 151,
+        "frameMean": 59,
+        "frameMax": 80.8,
+        "update": 30.3,
+        "draw": 27.1,
+        "starved": 22,
+        "steps": 345,
+        "memMax": 2262
+      },
+      "cluster 1m": {
+        "toppled": 2,
+        "rest": 10.02,
+        "frames": 142,
+        "frameMean": 61.1,
+        "frameMax": 73.9,
+        "update": 32.7,
+        "draw": 26.7,
+        "starved": 31,
+        "steps": 245,
+        "memMax": 2262
+      },
+      "drive 1.5m": {
+        "toppled": 3,
+        "rest": 12.87,
+        "frames": 182,
+        "frameMean": 65.1,
+        "frameMax": 84.8,
+        "update": 37.9,
+        "draw": 25.5,
+        "starved": 53,
+        "steps": 307,
+        "memMax": 2268
+      },
+      "8m base": {
+        "toppled": 1,
+        "rest": 4.04,
+        "frames": 66,
+        "frameMean": 53.3,
+        "frameMax": 70.8,
+        "update": 32.4,
+        "draw": 19.2,
+        "starved": 0,
+        "steps": 423,
+        "memMax": 2243
+      },
+      "drill": {
+        "toppled": 0,
+        "rest": 9.37,
+        "frames": 196,
+        "frameMean": 44,
+        "frameMax": 64,
+        "update": 16.2,
+        "draw": 26.4,
+        "starved": 1,
+        "steps": 544,
+        "memMax": 2291
+      }
+    },
+    "aim": {
+      "kubb 1m": {
+        "update": 24.6,
+        "draw": 12
+      },
+      "kubb 6m": {
+        "update": 6.6,
+        "draw": 13.5
+      }
+    },
+    "date": "2026-12-17 19:04",
+    "version": "3.2.0",
+    "engine": "3.2.0",
+    "build": 29,
+    "source": "telemetry/2026-12-17/bench/run2-build-29-engine-3.2.0-perfbench.txt (game 3.2.0 build 29, the last device run)"
+  },
+  "simulator": {
+    "machine": "simulator",
+    "date": "2026-12-21 11:11",
+    "aim": {
+      "kubb 1m": {
+        "draw": 0.17666667699814,
+        "update": 0.38890001177788
+      },
+      "kubb 6m": {
+        "draw": 0.17436665296555,
+        "update": 0.17163333296776
+      }
+    },
+    "throws": {
+      "drill": {
+        "frameMax": 22.927000045776,
+        "toppled": 0,
+        "update": 0.34857898950577,
+        "starved": 0,
+        "steps": 435,
+        "memMax": 3280.451171875,
+        "draw": 0.41006574034691,
+        "frames": 76,
+        "rest": 1.6065821647644,
+        "frameMean": 20.875608444214
+      },
+      "drive 1.5m": {
+        "frameMax": 30.393999099731,
+        "toppled": 3,
+        "update": 0.96774035692215,
+        "starved": 0,
+        "steps": 307,
+        "memMax": 3237.2626953125,
+        "draw": 0.50031173229218,
+        "frames": 77,
+        "rest": 1.6541841030121,
+        "frameMean": 21.218976974487
+      },
+      "8m base": {
+        "frameMax": 23.267999649048,
+        "toppled": 1,
+        "update": 0.269676476717,
+        "starved": 0,
+        "steps": 423,
+        "memMax": 3204.56640625,
+        "draw": 0.31153458356857,
+        "frames": 102,
+        "rest": 2.1659922599792,
+        "frameMean": 20.924823760986
+      },
+      "cluster 1m": {
+        "frameMax": 29.912000656128,
+        "toppled": 2,
+        "update": 0.90198469161987,
+        "starved": 0,
+        "steps": 245,
+        "memMax": 3221.638671875,
+        "draw": 0.50371211767197,
+        "frames": 66,
+        "rest": 1.4163229465485,
+        "frameMean": 21.142642974854
+      },
+      "cluster 5m": {
+        "frameMax": 43.631999969482,
+        "toppled": 2,
+        "update": 0.75927633047104,
+        "starved": 0,
+        "steps": 345,
+        "memMax": 3220.662109375,
+        "draw": 0.52722495794296,
+        "frames": 79,
+        "rest": 1.8582618236542,
+        "frameMean": 22.979261398315
+      }
+    },
+    "version": "3.2.0",
+    "memory": 2994.6630859375,
+    "engine": "3.3.0",
+    "build": 31,
+    "source": "telemetry/2026-12-21/bench/run1-simulator-build-31-engine-3.3.0-perf.json (main 7574f40 with this change, engine 3.3.0)"
+  }
+}

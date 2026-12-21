@@ -10,6 +10,8 @@ local st = tw.selftest
 local slowSeen = nil   -- s.slowMo 0.1 s after the hit
 
 st.scenarios.hit = st.throwScenario {
+	-- physics steps from launch to rest (2026-12-21, engine 3.3.0: 435); docs/notes/performance.md budgets
+	steps = { 435, 22 },
 	script = function(s) return st.planned(s) end,
 	shots = {
 		function(s) local d = st.sinceHit(s); return d and d >= -0.2 end,

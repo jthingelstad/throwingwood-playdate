@@ -13,6 +13,9 @@
 --           a surface)
 --   nerves  true: the player's throws get the nerves (off in self-tests
 --           otherwise: the runner sets tw.scenes.throw.nerves)
+--   steps   optional { n, tol }: the last throw's physics steps from launch to rest must
+--           be within tol of n (a budget the same on every machine). The count is
+--           always appended to the marker's note as steps=N.
 --   gesture "clock": a scenario about the crank as a clock (throw.tune.gesture, set before
 --           the scene is made; each scenario is a launch of its own). Else the timed throw.
 -- The scenario ends when every shot is taken (or fails after maxFrames).
@@ -59,6 +62,18 @@ function tw.selftest.throwScenario(def)
 					local err, extra = def.check(scene)
 					if err then error(err) end
 					if extra then ctx.note = ctx.note .. " " .. extra end
+				end
+				-- physics steps from launch to rest of the scene's last throw: the same count
+				-- on every machine (fixed steps), so a gate where wall-clock ms cannot be
+				local steps = scene.ftInfo and scene.ftInfo.steps
+				if steps then ctx.note = ctx.note .. " steps=" .. steps end
+				if def.steps then
+					local want, tol = def.steps[1], def.steps[2]
+					if not steps then error("no physics steps recorded for the steps budget") end
+					if math.abs(steps - want) > tol then
+						error(string.format("physics steps to rest %d, budget %d +/- %d (docs/notes/performance.md, budgets)",
+							steps, want, tol))
+					end
 				end
 				return true
 			end
