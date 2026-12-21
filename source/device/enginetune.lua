@@ -23,8 +23,30 @@
 -- makes every raise in one call, with the screen still), so:
 import "core/tw"
 import "core/cpu"
+import "core/flight"
+import "core/names"
+import "core/namegen"
+import "core/raising"
+import "device/enginefield"
 
 local enginetune = {}
+
+-- Every engine field this file replaces, writes or reads, with the type it has had. All
+-- are checked before any is touched (device/enginefield): a field the engine renamed
+-- stops the game at launch with its name, where a write would quietly make a new field
+-- the engine never reads. A new patch below adds its field here.
+enginetune.fields = {
+	{ "flight.speedForCarry", "function" }, -- replaced (device/carrycache)
+	{ "flight.tune.g", "number" }, { "flight.tune.carryStep", "number" }, -- read by carrycache
+	{ "cpu.raising.pro", "string" }, -- written
+	{ "namegen.max.player", "number" }, -- read
+	{ "names.max", "number" }, -- written
+	{ "cpu.tune.king.step", "number" }, -- written
+	{ "raising.options", "function" }, { "raising.obstruction", "function" }, -- wrapped
+}
+for _, f in ipairs(enginetune.fields) do
+	tw.enginefield.need("enginetune", f[1], f[2])
+end
 
 -- Reviewed for Kubb Engine 1.12.0 (game 1.6.0, 2026-12-02): 1.9 to 1.12 renamed or
 -- removed none of the tune values below. 1.12 touched core/cpu (field.line's lane

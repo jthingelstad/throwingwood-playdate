@@ -59,7 +59,7 @@ nothing else without asking. On Linux (the cloud environment) the Makefile uses
 
 - Playdate-only pure modules live in `source/device/` (`version`, `crank`, `frametel`,
   `microbench`, `namepick`, `enginetune`, `batonhand`, `corepieces`, `savetag`, `timedcrank`,
-  `carrycache`, `errlog`), tested on the desktop like the core and kept
+  `carrycache`, `errlog`, `enginefield`), tested on the desktop like the core and kept
   free of `playdate.*`.
   Drawing, input and files live in `main.lua`, `input.lua`, `recorder.lua`, `scenes/`,
   `render/` and `selftest/`. In per-frame paths avoid making tables or closures.
@@ -68,7 +68,10 @@ nothing else without asking. On Linux (the cloud environment) the Makefile uses
   table (no name is shared). Import it first in any new entry point.
 - The engine's tune values the Playdate sets differently (plays that stall a frame on
   the device, names up to 16 letters) are in `source/device/enginetune.lua`, each with
-  its measurement, never in `source/core`.
+  its measurement, never in `source/core`. Every engine field it or `device/raisecache`
+  replaces, writes or reads is listed and checked for its type first
+  (`device/enginefield`): a field a new engine tag renamed stops the game at launch, and
+  `make test`, with its name, instead of quietly becoming a new field.
 
 ## Tests
 
