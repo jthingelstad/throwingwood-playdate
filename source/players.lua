@@ -18,14 +18,15 @@ import "core/tw"
 import "core/roster"
 import "core/history"
 import "core/names"
+import "device/savekeys"
 
-local roster, history = tw.roster, tw.history
+local roster, history, K = tw.roster, tw.history, tw.savekeys
 local store = playdate.datastore
 
 local players = {}
 
 local function key(name)
-	return tw.selftestRun and ("selftest-" .. name) or name
+	return tw.selftestRun and (K.selftest .. name) or name
 end
 players.fileKey = key
 
@@ -43,18 +44,18 @@ end
 
 -- The roster (made, from the old files, the first time).
 function players.load()
-	local d = store.read(key("players"))
+	local d = store.read(key(K.players))
 	if d then return roster.valid(d) end
 	local r = roster.new()
 	if not tw.selftestRun then
 		local today = players.today()
-		local added = roster.migrateNames(r, store.read("names"), today)
-		local recs = store.read("drills")
+		local added = roster.migrateNames(r, store.read(K.names), today)
+		local recs = store.read(K.drills)
 		if type(recs) == "table" and next(recs) then
 			local owner = added[1] or roster.add(r, tw.names.defaults.you, nil, today)
 			if owner then
 				local h = history.valid { drills = recs }
-				store.write(h, key("player-" .. owner.key))
+				store.write(h, key(K.player .. owner.key))
 			end
 		end
 	end
@@ -63,21 +64,21 @@ function players.load()
 end
 
 function players.save(r)
-	store.write(r, key("players"))
+	store.write(r, key(K.players))
 end
 
 function players.history(k)
-	return history.valid(store.read(key("player-" .. k)))
+	return history.valid(store.read(key(K.player .. k)))
 end
 
 function players.saveHistory(k, h)
-	store.write(h, key("player-" .. k))
+	store.write(h, key(K.player .. k))
 end
 
 -- Remove a player and their history file, and save the roster.
 function players.remove(r, k)
 	if not roster.remove(r, k) then return false end
-	store.delete(key("player-" .. k))
+	store.delete(key(K.player .. k))
 	players.save(r)
 	return true
 end

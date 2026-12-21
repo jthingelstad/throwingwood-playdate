@@ -41,6 +41,7 @@ import "core/tw"
 -- source/pdxinfo as the SDK read it: device/version takes the game's version and build
 -- from it (the one source), before anything imports device/version.
 tw.pdxinfo = playdate.metadata
+import "device/savekeys"
 -- core/scenes (engine 0.14) stores itself as tw.scenes, the name this game's screens
 -- register under (tw.scenes.title, tw.scenes.throw, ...). Imported before any of them,
 -- so they add themselves to its table (`tw.scenes = tw.scenes or {}`) and none is lost
@@ -237,7 +238,7 @@ else
 	-- "level" (club unless one of tw.plan.LEVELS was chosen): read, never written
 	-- now; only a match saved before engine 0.9 throws at it (the Playdate's)
 	local function readLevel()
-		local d = playdate.datastore.read("level")
+		local d = playdate.datastore.read(tw.savekeys.level)
 		local v = d and d.level
 		for _, l in ipairs(tw.plan.LEVELS) do
 			if l == v then return v end
@@ -250,14 +251,14 @@ else
 	-- swing.tune.forwardSign now and whenever it is flipped (throw.flipCrank).
 	-- Only here, never in a self-test run (that branch is above), so no
 	-- scenario depends on a device's saved choice.
-	tw.crank.apply(tw.crank.valid(playdate.datastore.read("crank")))
+	tw.crank.apply(tw.crank.valid(playdate.datastore.read(tw.savekeys.crank)))
 	throw.crankSaved = function(flipped)
-		if not tw.selftestRun then playdate.datastore.write(tw.crank.save(flipped), "crank") end
+		if not tw.selftestRun then playdate.datastore.write(tw.crank.save(flipped), tw.savekeys.crank) end
 	end
 	-- HOW TO THROW ended (finished, skipped through or stopped from the menu):
 	-- remembered, so the drills menu no longer starts on it (scenes/drills)
 	throw.howtoDone = function()
-		if not tw.selftestRun then playdate.datastore.write({ seen = 2 }, "howto") end
+		if not tw.selftestRun then playdate.datastore.write({ seen = 2 }, tw.savekeys.howto) end
 	end
 
 	-- the match's "Auto raise" checkmark, kept in step with the match (gameWillPause)
@@ -350,7 +351,7 @@ else
 	-- was cut short is finished whatever engine wrote it (device/savetag).
 	local interruptedFinish, saveAction
 	pcall(function()
-		interruptedFinish, saveAction = tw.savedmatch.atLaunch("match")
+		interruptedFinish, saveAction = tw.savedmatch.atLaunch(tw.savekeys.match)
 	end)
 
 	-- A line about the match saved in progress ("ASH V BIRCH, TURN 7"), or
@@ -358,7 +359,7 @@ else
 	-- A save that does not read back as expected (a damaged file) is no
 	-- save: nothing here may stop the game launching.
 	local function savedLine()
-		local d = playdate.datastore.read("match")
+		local d = playdate.datastore.read(tw.savekeys.match)
 		if not tw.savetag.fits(d) or not tw.save.unpack(d) then return nil end
 		local t = d.game.teams
 		return string.upper(t.A.name .. " V " .. t.B.name) .. ", TURN " .. d.game.turn
@@ -373,7 +374,7 @@ else
 	-- match scene left it (open, through savedmatch.open)
 	local function resumeMatch(saved)
 		local opts
-		opts, lastMatch = tw.savedmatch.resumeOptions(saved or playdate.datastore.read("match"))
+		opts, lastMatch = tw.savedmatch.resumeOptions(saved or playdate.datastore.read(tw.savekeys.match))
 		kind = "match"
 		current = match.new(device, opts)
 		match.enter()
@@ -436,7 +437,7 @@ else
 		elseif which == "resume" and (saved or savedMatch()) then
 			-- the match saved in progress (core/save), on from where it was left; a save
 			-- that will not open is set aside and the title opens (savedmatch.open)
-			local opened, err = tw.savedmatch.open("match", function() resumeMatch(saved) end)
+			local opened, err = tw.savedmatch.open(tw.savekeys.match, function() resumeMatch(saved) end)
 			if not opened then
 				logError("resume", "could not resume the saved match: " .. tostring(err))
 				current, kind = nil, nil

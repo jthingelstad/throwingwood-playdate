@@ -33,6 +33,7 @@
 -- or written to the "teams" file; opts.roster: the roster to use.
 import "CoreLibs/graphics"
 import "core/tw"
+import "device/savekeys"
 import "core/roster"
 import "core/lineup"
 import "core/notation"
@@ -53,7 +54,7 @@ scene.tune = {
 	colW = 133,          -- three columns across 400 px
 	headY = 20,          -- the column heads (team names, BENCH)
 	listY = 44, rowH = 19, listBottom = 208,
-	key = "teams",       -- the datastore file
+	key = tw.savekeys.teams,       -- the datastore file
 }
 
 -- the throw levels (engine 1.3, plan.THROW_LEVELS): what an A tap steps to, and the

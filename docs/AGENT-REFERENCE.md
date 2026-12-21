@@ -63,7 +63,7 @@ nothing else without asking. On Linux (the cloud environment) the Makefile uses
 
 - Playdate-only pure modules live in `source/device/` (`version`, `crank`, `frametel`,
   `microbench`, `namepick`, `enginetune`, `batonhand`, `corepieces`, `savetag`, `timedcrank`,
-  `carrycache`, `errlog`, `enginefield`), tested on the desktop like the core and kept
+  `carrycache`, `errlog`, `enginefield`, `savekeys`), tested on the desktop like the core and kept
   free of `playdate.*`.
   Drawing, input and files live in `main.lua`, `input.lua`, `recorder.lua`, `scenes/`,
   `render/` and `selftest/`. In per-frame paths avoid making tables or closures.
@@ -118,7 +118,12 @@ notation, physics, throwing order and tunables are kubb-engine's (its `AGENTS.md
   no engine tag (every build to 1.4.0 build 22), is set aside as `match-old` and never
   resumed, unless that engine's vendored core is byte for byte this build's
   (`savetag.sameCore`, proved against `tests/fixtures/engine-core/`) (`device/savetag`,
-  `savedmatch.lua`; docs/notes/match.md "Saves from another engine").
+  `savedmatch.lua`; docs/notes/match.md "Saves from another engine"). Every datastore key
+  is named once, in `device/savekeys` (`tw.savekeys`): never write a key's string at a call
+  site, and never change one (a renamed key loses that file for every player).
+  `tests/lua/test_saves31.lua` loads the released build's own saves
+  (`tests/fixtures/saves/build-31/`); add a folder like it for each release that changes a
+  save.
 - **Self-tests**: a scenario is `source/selftest/<name>.lua` and must also be imported
   from `main.lua`; files starting with `_` are helpers. A Simulator that segfaults on quit
   after writing `DONE` is not a failure; a run with no marker is. The Simulator connects

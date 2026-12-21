@@ -2,6 +2,7 @@
 -- it (main.lua; the "old-save" self-test runs both on its own key). device/savetag decides; this does
 -- the files. Nothing here may stop the game launching: main.lua calls it in a pcall.
 import "core/tw"
+import "device/savekeys"
 import "device/savetag"
 
 local savedmatch = {}
@@ -31,9 +32,9 @@ end
 -- keep the original for the next launch. savetag.fits still refuses it.
 function savedmatch.setAside(key)
 	local file = playdate.file
-	local from, to = key .. ".json", key .. "-old.json"
+	local from, to = key .. ".json", key .. tw.savekeys.old .. ".json"
 	if file.exists(from) and not file.rename(from, to) then return end
-	if file.exists(key .. "-raise.json") then file.delete(key .. "-raise.json") end
+	if file.exists(key .. tw.savekeys.raise .. ".json") then file.delete(key .. tw.savekeys.raise .. ".json") end
 end
 
 -- Reads the save at key and does what device/savetag says: a save of another save

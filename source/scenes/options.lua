@@ -18,6 +18,7 @@
 -- One image, redrawn only on a change.
 import "CoreLibs/graphics"
 import "core/tw"
+import "device/savekeys"
 import "core/matchopts"
 import "render/ui"
 
@@ -29,7 +30,7 @@ tw.scenes = tw.scenes or {}
 local scene = {}
 
 scene.tune = {
-	key = "matchopts",   -- the datastore file
+	key = tw.savekeys.matchopts,   -- the datastore file
 	top = 20,            -- y of the first row
 	rowH = 30,           -- px a row
 	labelX = 16,         -- the row's label
@@ -37,7 +38,7 @@ scene.tune = {
 	arrowGap = 10,
 	rowH6 = 26,          -- px a row when there are six (VS PLAYDATE with THROW TO GO)
 	noteY = 178,         -- the chosen row's line of explanation
-	togoKey = "togo",    -- the datastore file of THROW TO GO ({ on = true | false })
+	togoKey = tw.savekeys.togo,    -- the datastore file of THROW TO GO ({ on = true | false })
 	buttonY = 214,
 }
 

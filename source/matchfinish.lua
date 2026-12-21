@@ -2,6 +2,7 @@
 -- and chosen filename before any archive or player file changes. Every install
 -- is a whole-file replacement, so an interrupted commit can run again.
 import "core/tw"
+import "device/savekeys"
 import "core/history"
 import "players"
 
@@ -68,12 +69,12 @@ local function foldPlayers(m, plan)
 		end
 	end
 	if not next(keys) then return end
-	local rosterKey = tw.players.fileKey("players")
+	local rosterKey = tw.players.fileKey(tw.savekeys.players)
 	local raw = readStore(rosterKey)
 	local r, histories, recorded = tw.roster.valid(raw), {}, {}
 	local name = plan.path:match("[^/]+$")
 	for _, key in pairs(keys) do
-		local h = tw.history.valid(readStore(tw.players.fileKey("player-" .. key)))
+		local h = tw.history.valid(readStore(tw.players.fileKey(tw.savekeys.player .. key)))
 		histories[key] = h
 		for _, row in ipairs(h.games) do
 			if row.f == name then recorded[key] = true end
@@ -84,7 +85,7 @@ local function foldPlayers(m, plan)
 	local done = tw.history.foldGame(r, histories, m.game, { keys = keys, levels = levels, file = name, date = date })
 	for _, key in ipairs(done) do
 		if not recorded[key] then
-			install(tw.players.fileKey("player-" .. key) .. ".json", assert(json.encode(histories[key])))
+			install(tw.players.fileKey(tw.savekeys.player .. key) .. ".json", assert(json.encode(histories[key])))
 		end
 	end
 	if #done > 0 and raw.lastGameFile ~= name then

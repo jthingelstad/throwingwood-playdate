@@ -11,6 +11,7 @@
 -- flight, impact and rest) and a few drawing primitives.
 import "CoreLibs/graphics"
 import "core/tw"
+import "device/savekeys"
 import "core/bench"
 import "device/microbench"
 import "core/world"
@@ -298,14 +299,14 @@ local function body()
 		local t1 = t0
 		tw.save.write(m, { names = { A = "Ash", B = "Birch" } }, function(d)
 			t1 = clock()
-			playdate.datastore.write(d, "benchsave")
+			playdate.datastore.write(d, tw.savekeys.benchSave)
 		end)
 		local t2 = clock()
-		local back = playdate.datastore.read("benchsave")
+		local back = playdate.datastore.read(tw.savekeys.benchSave)
 		local t3 = clock()
 		local ok = tw.save.unpack(back) ~= nil
 		local t4 = clock()
-		playdate.datastore.delete("benchsave")
+		playdate.datastore.delete(tw.savekeys.benchSave)
 		out { string.format("resume save (turn %d): pack %.1f ms, write %.1f ms, read %.1f ms, unpack %.1f ms%s",
 			g.turn, (t1 - t0) * 1000, (t2 - t1) * 1000, (t3 - t2) * 1000, (t4 - t3) * 1000, ok and "" or " (unpack failed)") }
 		y()

@@ -77,6 +77,7 @@
 -- the player's throws at once: the Playdate's are watched).
 import "CoreLibs/graphics"
 import "core/tw"
+import "device/savekeys"
 import "core/match"
 import "core/autothrow"
 import "core/togo"
@@ -173,7 +174,7 @@ end
 
 -- SPEED for the Playdate's turn (1.1.0), kept across matches in the datastore
 -- file "watch" ({ speed = 1 | 2 | 4 }). Self-test runs neither read nor write it.
-scene.watchKey = "watch"
+scene.watchKey = tw.savekeys.watch
 local function loadSpeed()
 	if tw.selftestRun then return 1 end
 	local ok, d = pcall(playdate.datastore.read, scene.watchKey)
@@ -204,7 +205,7 @@ end
 -- key, so they never touch a player's saved match; scripted matches (seed,
 -- instant, noSave) do not save at all.
 function scene.saveKey()
-	return tw.selftestRun and "selftest-match" or "match"
+	return tw.selftestRun and tw.savekeys.selftestMatch or tw.savekeys.match
 end
 
 -- opts.saveKey (the device soak) saves a scripted match too, under that key.
@@ -222,7 +223,7 @@ end
 -- it names the match's start, so a file left from another match is ignored);
 -- the next save carries the choice and the file is deleted after it, so the
 -- choice is never in neither place.
-function scene.raiseKey(key) return key .. "-raise" end
+function scene.raiseKey(key) return key .. tw.savekeys.raise end
 local function startText(m)
 	-- (numbers read back from the datastore's JSON may be floats: 2026.0)
 	local t = m.start

@@ -22,6 +22,7 @@
 -- no longer changes the throw (scenes/throw, throw.planBy: the meter).
 import "CoreLibs/graphics"
 import "core/tw"
+import "device/savekeys"
 import "core/drills"
 import "core/pitch"
 import "scenes/throw"
@@ -43,7 +44,7 @@ scene.tune = {
 	itemY = 24, itemH = 31,   -- the list: first row and row pitch (shrinks to fit above listBottom)
 	listBottom = 210,         -- px: rows fit between itemY and this (31 px rows for six, 23 for eight)
 	mapX = 204, mapY = 22, mapW = 56, mapH = 90,   -- the pitch from above (5 x 8 m)
-	recordsKey = "drills",
+	recordsKey = tw.savekeys.drills,
 }
 
 local OPEN <const> = { id = "open", name = "OPEN PITCH", lines = { "THROW AS YOU LIKE", "SYSTEM MENU, PITCH:", "RESET, DRILL, BATONS" } }
@@ -57,13 +58,13 @@ local OPEN <const> = { id = "open", name = "OPEN PITCH", lines = { "THROW AS YOU
 local HOWTO <const> = { id = "howto", name = "HOW TO PLAY", lines = { "THE RULES ON SIX CARDS,", "THEN THE THROW,", "STEP BY STEP,", "WITH THE REAL CRANK" } }
 
 function scene.howtoSeen()
-	local d = playdate.datastore.read("howto")
+	local d = playdate.datastore.read(tw.savekeys.howto)
 	return d ~= nil and type(d.seen) == "number" and d.seen >= 2
 end
 
 -- The player practising: their roster record, or nil (NO PLAYER).
 local function practising(r)
-	local d = playdate.datastore.read(tw.players.fileKey("practice"))
+	local d = playdate.datastore.read(tw.players.fileKey(tw.savekeys.practice))
 	return d and d.key and tw.roster.find(r, d.key) or nil
 end
 
@@ -91,7 +92,7 @@ local function nextPlayer(s, dir)
 	for i, p in ipairs(list) do if p and s.player and p.key == s.player.key then at = i end end
 	local q = list[(at - 1 + dir) % #list + 1]
 	s.player = q or nil
-	playdate.datastore.write({ key = s.player and s.player.key or nil }, tw.players.fileKey("practice"))
+	playdate.datastore.write({ key = s.player and s.player.key or nil }, tw.players.fileKey(tw.savekeys.practice))
 	s.records = loadRecords(s)
 	s.img = nil
 end
