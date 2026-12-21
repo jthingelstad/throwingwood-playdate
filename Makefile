@@ -31,7 +31,7 @@ SIM_TIMEOUT := 300
 SCENARIOS := $(filter-out runner _%,$(basename $(notdir $(wildcard source/selftest/*.lua))))
 SOURCES   := $(shell find source -type f)
 
-.PHONY: sync-notation vendor-sync vendor-check build test test-lua test-node games realgames physfuzz mjref selftest bench clean release
+.PHONY: sync-notation vendor-sync vendor-check build test test-lua test-node games realgames physfuzz mjref selftest selftest-check bench clean release
 
 build: $(PDX)
 
@@ -78,6 +78,7 @@ selftest: build
 	@mkdir -p build/selftest
 	@rev=$$(git rev-parse HEAD) || exit 1; \
 	if [ -n "$$(git status --porcelain -- source tools Makefile tests)" ]; then rev=; fi; \
+	began=$$(date +%s); \
 	fail=0; for s in $(SCENARIOS); do \
 	  rm -f "$(SIMDATA)/$$s.done"; \
 	  start=$$(date +%s); \
@@ -86,10 +87,19 @@ selftest: build
 	  "$(NODE)" tools/selftest-result.mjs "$$s" "$(GAMEDATA)" "$(OUT)" "$$rc" "$$secs" "$(SIM_TIMEOUT)" || fail=1; \
 	done; \
 	if [ -d "$(OUT)/games" ]; then "$(NODE)" tests/node/notation-gate.mjs "$(OUT)/games" || fail=1; fi; \
-	if [ "$$fail" = 0 ] && [ "$$rev" = "$$(git rev-parse HEAD)" ] && [ -z "$$(git status --porcelain -- source tools Makefile tests)" ]; then \
+	if [ "$$rev" != "$$(git rev-parse HEAD)" ] || [ -n "$$(git status --porcelain -- source tools Makefile tests)" ]; then rev=; fi; \
+	if [ "$$fail" = 0 ] && [ -n "$$rev" ]; then \
 	  echo "$$rev" > "$(OUT)/commit" && printf '%s\n' $(SCENARIOS) > "$(OUT)/scenarios" || fail=1; \
 	fi; \
+	result=pass; [ "$$fail" = 0 ] || result=fail; \
+	"$(NODE)" tools/selftest-proof.mjs record "$(OUT)" "$$rev" $$result $$(( $$(date +%s) - began )) $(SCENARIOS) || fail=1; \
 	exit $$fail
+
+# The proof a pull request needs: fails unless the last `make selftest` here passed on
+# HEAD, with no uncommitted change in source/, tools/, tests/ or the Makefile, and ran
+# every scenario there is today. It prints the line to put in the pull request.
+selftest-check:
+	@"$(NODE)" tools/selftest-proof.mjs check "$(OUT)" $(SCENARIOS)
 
 # The physics benchmark on the desktop (the device runs the same scenario from
 # the practice pitch's System Menu "Pitch: bench", shown with the debug file).

@@ -10,7 +10,8 @@ name: validate
 # checked against that committed manifest), the Lua tests on Lua 5.4 and the
 # notation gate on the runner's Node. What does not: the pdc build and the
 # Simulator self-tests (they need the Playdate SDK). Those run
-# locally with `make selftest` before a pull request is opened.
+# locally with `make selftest` before a pull request is opened, and
+# `make selftest-check` proves the run passed on the commit pushed.
 on:
   workflow_dispatch:
   pull_request:

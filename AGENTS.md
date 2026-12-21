@@ -19,7 +19,9 @@ the Playdate's own modules, the notation gate, errors, the notes map):
 - `validate` (`.github/workflows/validate.yml`) runs the vendor check, the Lua tests and
   the notation gate.
   Run `make test` and, for game, build or test changes, `make selftest` locally before a PR: the Simulator
-  cannot run on GitHub.
+  cannot run on GitHub. Then `make selftest-check` must pass on the commit you push (the
+  last run passed, on HEAD, with a clean tree and every scenario); put the line it prints
+  in the pull request. A commit after the run needs a new run.
 - Codex reviews every pull request. Read its inline findings and fix or answer each one
   before calling the work done. Jamie's standing approval: merge your own pull request once
   `validate` is green and Codex is handled.
@@ -33,9 +35,9 @@ the Playdate's own modules, the notation gate, errors, the notes map):
 
 ## Commands
 
-`make build`, `make test` (the vendor check, the Lua tests and the notation gate's tests)
-and `make selftest` (every scenario in the Simulator; use this target when a Playdate is
-attached). The core's tests and measuring tools are kubb-engine's: run them there.
+`make build`, `make test` (the vendor check, the Lua tests and the notation gate's tests),
+`make selftest` (every scenario in the Simulator; use this target when a Playdate is
+attached) and `make selftest-check` (the proof that the last run passed on HEAD). The core's tests and measuring tools are kubb-engine's: run them there.
 Releasing (`make release`: raise `version` and `buildNumber` in `source/pdxinfo` and the
 same pair in `source/device/version.lua`) and every other target: docs/AGENT-REFERENCE.md
 "Commands".
