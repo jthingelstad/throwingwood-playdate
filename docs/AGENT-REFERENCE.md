@@ -149,8 +149,8 @@ notation, physics, throwing order and tunables are kubb-engine's (its `AGENTS.md
 Detail, measurements and history live in `docs/notes/`. Read a file before changing the
 part it covers; section names quoted in code comments are headings or bold items there.
 The core's notes (rules engine, real games, physics, physics fuzz and the rest) are
-kubb-engine's `docs/notes/`; the few files here of those names only point there, for the
-vendored core's comments that cite them.
+kubb-engine's `docs/notes/`: a `docs/notes/` path in a comment under `source/core` (the
+vendored core) is that repository's, not this one's.
 
 - `docs/notes/throw.md`: the throw scene, HOW TO PLAY, HOW TO THROW, the aim camera,
   the input provider, playback. Before touching `scenes/throw.lua` or the input.

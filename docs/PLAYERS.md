@@ -319,7 +319,7 @@ every game.
    lineups of 1 to 6 a side and returns `thrower`; `tools/thrower.lua` and `make games`
    play teams of every size through `core/order` and check every sheet against II.A.4 and
    II.B.5; `tools/physmatch.lua` too. No screens. Fixtures: a 6-a-side game and a 2-v-4.
-   *Built* (docs/notes/rules-engine.md "Throwing order").
+   *Built* (kubb-engine docs/notes/rules-engine.md "Throwing order").
 2. **The roster and history, no screens.** `core/roster.lua`, `core/history.lua`, the
    datastore files, the migration; tests that fold the fixture games into histories and
    that a saved roster reads back. *Built* (docs/notes/saved-players.md "Saved players"; the histories are
