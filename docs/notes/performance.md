@@ -3,6 +3,30 @@
 Subsystem notes moved out of `AGENTS.md` (2026-11-17). The hard rules are also in
 `AGENTS.md`; this file keeps the detail and the history. Paths are from the repo root.
 
+## Current budgets and baselines
+
+What a change is held to (2026-12-21, engine 3.3.0, game 3.2.0 build 31 on main). The gates
+are counts, the same on every machine, so they fail in `make test` or `make selftest`;
+milliseconds are measured on the device and compared by hand or with `perf-compare`.
+Move a number only with a measurement that says why, in the same pull request.
+
+| Budget | Value | Held by |
+| --- | --- | --- |
+| Frame time while aiming | 20 ms (50 fps) | `throw.tune`; the device's perf check (aim update + draw) |
+| Frame time in flight | 40 ms (`framePeriod`) | `throw.tune`; the perf check's live flight frames |
+| Graphics calls per frame, mean (hit throw) | aim 48 ± 15, flight 117 ± 30, impact 136 ± 30, rest 21 ± 10 (measured 48.1, 116.8, 136.3, 20.5) | `drawcalls` self-test fails outside |
+| Physics steps, launch to rest | hit 435, miss 378, king 323, short-throw 233, field 499, helicopter 457, clock-drill 518, low-hard 485; each ± 5% (at least 10) | those self-tests (`steps` in `selftest/_throw.lua`); every throw scenario's marker shows `steps=N` |
+| Allocation on per-frame paths | 0 bytes: `tw.arcpoint`, the crank nudge, `frametel.frame`, `timedcrank.update`, `raisebudget.probe`, the carry cache on a repeat, the raise check once prepared | `tests/lua/test_alloc.lua` (collector stopped) |
+| The device's performance check | per throw: toppled the same, physics steps ± 5%, frame, update and draw ms at most 15% + 1 ms over; aim update and draw the same | `node tools/perf-compare.mjs perf.json` against `telemetry/perf-baseline.json` (device: build 29, engine 3.2.0, `telemetry/2026-12-17/bench/`; Simulator, counts only: engine 3.3.0, `telemetry/2026-12-21/bench/`) |
+| Slow frames in the soak | over 100 and 200 ms counted | the soak's report |
+
+perfbench writes `perf.json` beside `perf.txt` (game 3.3). Copy both into
+`telemetry/<day>/bench/` with the rest of a run, then `node tools/perf-compare.mjs
+telemetry/<day>/bench/perf.json`; when a change is meant to move the device's numbers, `--write
+--source <file>` makes that run the baseline. The device baseline is engine 3.2.0's: the
+first device run on 3.3 should be compared, and written as the baseline if the differences
+are the engine's (3.3 drills and stacking).
+
 ## Measuring on the device
 
 The autobench measures a build on the Playdate with nobody pressing anything:
@@ -53,8 +77,10 @@ scene as in a match (into a close cluster of six field kubbs from 5 m and from 1
 baton at a base kubb, a drilled kubb settling; from engine 0.16 also the drive at 1.5 m): release to rest, the live flight's frames
 and their real frame time (mean, sd, max; the calm tail's frames counted apart, they are
 held by design), update and draw per frame, starved frames, physics steps and ms per step,
-memory. Each throw runs once uncounted, then five times: median [min-max]. Read `perf.txt`
-and delete it when done. From game 1.3.0 a section that fails or runs past its cap says so
+memory. Each throw runs once uncounted, then five times: median [min-max]. From game 3.3 it
+also writes `perf.json`: the throws' and the aim's medians as data, for
+`tools/perf-compare.mjs` ("Current budgets and baselines"). Read `perf.txt` and `perf.json`
+and delete them when done. From game 1.3.0 a section that fails or runs past its cap says so
 and the next one runs, and `perf-mark.txt` names the step last begun until the run ends
 ("Engine 1.7", "The performance check on 1.7").
 
@@ -884,7 +910,8 @@ and copying a full-screen image about 0.7 ms. So:
   (2026-11-15, gauge and plaque, its old swing): 61/132/158/20; with the clock, the circle
   and the plan's clean throw onto b3: 55/128/140/21 (the clock and the plates are layers
   and images; the circle is two polygons and four lines a pass). Keep flight and impact
-  within about 30 of those.
+  within about 30 of those: since 2026-12-21 the scenario fails outside its `BUDGET`
+  (the table at the top).
 - The dashed lines share one ground row. Reject a row or dash outside the display
   before calling the SDK, with room for the pen and pixel rounding. A stake sets its
   pen only when it can be seen. Against the previous renderer, 300 Simulator views

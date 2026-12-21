@@ -7,6 +7,8 @@ import "selftest/_throw"
 local st = tw.selftest
 
 st.scenarios.miss = st.throwScenario {
+	-- physics steps from launch to rest (2026-12-21, engine 3.3.0: 378); docs/notes/performance.md budgets
+	steps = { 378, 19 },
 	setup = function(s) tw.scenes.throw.aimAt(s, 0.5, 8) end,
 	script = function(s) return st.planned(s) end,
 	shots = {

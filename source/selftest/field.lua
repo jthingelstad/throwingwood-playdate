@@ -9,6 +9,8 @@ local st = tw.selftest
 local throw = tw.scenes.throw
 
 st.scenarios.field = st.throwScenario {
+	-- physics steps from launch to rest (2026-12-21, engine 3.3.0: 499); docs/notes/performance.md budgets
+	steps = { 499, 25 },
 	setup = function(s)
 		local l = throw.defaultLayout()
 		l[#l + 1] = { id = "f1", kind = "kubb", x = 0.00, y = 5.90, yaw = 0.2 }

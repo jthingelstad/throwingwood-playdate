@@ -11,6 +11,8 @@ local st = tw.selftest
 local throw = tw.scenes.throw
 
 st.scenarios["low-hard"] = st.throwScenario {
+	-- physics steps from launch to rest (2026-12-21, engine 3.3.0: 485); docs/notes/performance.md budgets
+	steps = { 485, 24 },
 	setup = function(s)
 		local l = throw.defaultLayout()
 		l[#l + 1] = { id = "f1", kind = "kubb", x = 1.20, y = 6.50, yaw = 0 }

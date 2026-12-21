@@ -198,3 +198,16 @@ use runs 2 through 5. The saved position is from a scripted test match.
 | `run3-build-29-engine-3.2.0-soak.txt` | Three fresh matches, 260 throws and 35 good save checks. One transition lasted 8,015 ms. |
 | `run4-build-30-engine-3.2.0-soak.txt` | Turn 20 replay in 35,526 ms. Three fresh matches, 458 throws and 64 good save checks. |
 | `run5-build-31-engine-3.2.0-soak.txt` | Same replay in 4,415 ms. Three fresh matches, 418 throws and 57 good save checks. |
+
+## 2026-12-21
+
+Game 3.2.0 build 31's number on main with Kubb Engine 3.3.0, the performance check in the
+Simulator (not a device), to prove `perf.json` and give `tools/perf-compare.mjs` a
+Simulator baseline of counts: physics steps to rest 345, 245, 307 and 423 for the 5 m
+cluster, the 1 m cluster, the 1.5 m drive and the 8 m base, the same as the device's build 29
+(telemetry 2026-12-17); the drill 435 (544 on engine 3.2.0). Simulator milliseconds follow
+the host, so the compare reads only counts for it.
+
+| Bench file | Run |
+| --- | --- |
+| `run1-simulator-build-31-engine-3.3.0-perf.json` | the performance check's `perf.json` in the Simulator |

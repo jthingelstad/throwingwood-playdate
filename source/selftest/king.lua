@@ -17,6 +17,8 @@ local function shot(want)
 end
 
 st.scenarios.king = st.throwScenario {
+	-- physics steps from launch to rest (2026-12-21, engine 3.3.0: 323); docs/notes/performance.md budgets
+	steps = { 323, 16 },
 	setup = function(s)
 		-- Simulate the accessibility preference for this launch only.
 		playdate.getReduceFlashing = function() return true end

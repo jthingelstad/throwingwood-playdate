@@ -103,11 +103,19 @@ end
 
 local function kb() return collectgarbage("count") end
 
+-- The run's figures as data (game 3.3): written to perf.json in the Data folder at the end,
+-- beside perf.txt, for `node tools/perf-compare.mjs` to hold against the committed
+-- baseline (telemetry/perf-baseline.json). Medians over the repeats; ms and counts.
+perf.result = nil
+local spread
+local function median(xs) return (spread(xs)) end
+
 -- Where the run is (from game 1.3.0): perf-mark.txt holds the last step begun, written
 -- before it starts and deleted when the run ends. The Playdate's Lua has no
 -- debug.sethook, so nothing in Lua can stop a call that never returns; a perf-mark.txt
 -- left behind with no "perfbench done" names that call. Written outside every timed span.
 perf.markFile = "perf-mark.txt"
+perf.jsonFile = "perf.json"
 local function mark(text)
 	local f = playdate.file.open(perf.markFile, playdate.file.kFileWrite)
 	if not f then return end
@@ -117,7 +125,7 @@ end
 perf.mark = mark
 
 -- median, min and max of a list of numbers
-local function spread(xs)
+spread = function(xs)
 	local c = {}
 	for i, x in ipairs(xs) do c[i] = x end
 	table.sort(c)
@@ -291,6 +299,14 @@ local function throwLines(y)
 				case.name, fmtSpread(col("toppled"), "%d"), fmtSpread(col("rest"), "%.2f"), fmtSpread(col("frames"), "%d"),
 				fmtSpread(col("tail"), "%d"),
 				fmtSpread(col("mean")), fmtSpread(col("sd")), fmtSpread(col("max")))
+			if perf.result then
+				perf.result.throws[case.name] = {
+					toppled = median(col("toppled")), steps = median(col("steps")), frames = median(col("frames")),
+					rest = median(col("rest")), frameMean = median(col("mean")), frameMax = median(col("max")),
+					update = median(col("up")), draw = median(col("dr")), starved = median(col("starved")),
+					memMax = median(col("memMax")),
+				}
+			end
 			lines[#lines + 1] = string.format("  %-10s update ms mean %s max %s; draw ms mean %s max %s; starved %s (not drawn %s); steps %s at %s ms; memory KB %s, max %s",
 				"", fmtSpread(col("up")), fmtSpread(col("upMax")), fmtSpread(col("dr")), fmtSpread(col("drMax")),
 				fmtSpread(col("starved"), "%d"), fmtSpread(col("skipped"), "%d"), fmtSpread(col("steps"), "%d"), fmtSpread(col("msStep"), "%.2f"),
@@ -326,6 +342,7 @@ local function aimLines(y)
 			if t2 - t1 > drM then drM = t2 - t1 end
 			y()
 		end
+		if perf.result then perf.result.aim[c[1]] = { update = upS * 1000 / n, draw = drS * 1000 / n } end
 		lines[#lines + 1] = string.format("  %-8s %d frames: update (replan) %.2f ms (max %.2f), draw %.1f ms (max %.1f)",
 			c[1], n, upS * 1000 / n, upM * 1000, drS * 1000 / n, drM * 1000)
 	end
@@ -839,12 +856,25 @@ function perf.start()
 	tw.framelog.on = false
 	playdate.setAutoLockDisabled(true)
 	header()
+	local t, v = playdate.getTime(), tw.version or {}
+	perf.result = {
+		machine = playdate.isSimulator and "simulator" or "device",
+		date = string.format("%04d-%02d-%02d %02d:%02d", t.year, t.month, t.day, t.hour, t.minute),
+		version = v.version, build = v.build, engine = v.engine,
+		throws = {}, aim = {},
+	}
 	return a
 end
 
 local function finish(a)
 	collectgarbage("collect")
 	out { string.format("memory after a full collection %.0f KB", kb()), "perfbench done", "" }
+	if perf.result then
+		perf.result.memory = kb()
+		local f = playdate.file.open(perf.jsonFile, playdate.file.kFileWrite)
+		if f then f:write(json.encode(perf.result) .. "\n"); f:close() end
+		perf.result = nil
+	end
 	playdate.file.delete(perf.markFile)
 	local rec = tw.recorder
 	rec.clear()
