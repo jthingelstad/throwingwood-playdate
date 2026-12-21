@@ -1,0 +1,108 @@
+name: selftest-mac
+
+# The Simulator self-tests on macOS, the reference whose frames match a local Mac run
+# (`make selftest` on Jamie's Macs): the Linux job in selftest.yml is the pull request
+# gate, but its x86 Simulator plays whole matches differently, so its frames cannot be
+# compared with a Mac's. This runs on main and by hand, not on pull requests: macOS
+# runners start at most a few at a time here, so it takes about 12 minutes.
+#
+# The SDK is Homebrew's playdate-simulator cask (Panic's PlaydateSDK.pkg; installing it
+# accepts Panic's licence). The cask follows the newest SDK: the job stops unless it
+# installed SDK_VERSION, so a new SDK that moves frames is never taken for a regression.
+# Raise SDK_VERSION here and in selftest.yml together. Nothing from the SDK is cached or
+# uploaded; the artifacts are the game's markers, logs and 1x frames.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+concurrency:
+  group: selftest-mac-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions: {}
+
+env:
+  SDK_VERSION: 3.1.2
+  SHARDS: 5
+
+jobs:
+  shard:
+    name: mac shard ${{ matrix.shard }}
+    runs-on: macos-15
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The Playdate SDK, Homebrew's cask
+        run: |
+          start=$(date +%s)
+          export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1
+          brew install --cask playdate-simulator
+          brew install lua@5.4 coreutils
+          echo "$(brew --prefix coreutils)/libexec/gnubin" >> "$GITHUB_PATH"
+          got=$(cat ~/Developer/PlaydateSDK/VERSION.txt)
+          echo "SDK $got, took $(( $(date +%s) - start )) s"
+          if [ "$got" != "$SDK_VERSION" ]; then
+            echo "::error::the cask installed SDK $got, this job pins $SDK_VERSION: raise SDK_VERSION after checking the frames"
+            exit 1
+          fi
+          # the pkg opens a Finder window; the Simulator's first-launch "Heads up!" alert
+          # waits for OK and holds the game, so mark it seen
+          osascript -e 'tell application "Finder" to close every window' || true
+          printf 'ShowPerfWarning=0\n' > ~/Library/Preferences/"com.panic.Playdate Simulator.ini"
+      - name: This shard's scenarios
+        id: list
+        run: |
+          list=$(node tools/selftest-shard.mjs ${{ matrix.shard }} "$SHARDS" $(make -s scenarios NODE=node))
+          echo "$list"
+          echo "scenarios=$list" >> "$GITHUB_OUTPUT"
+      - name: make selftest
+        env:
+          LIST: ${{ steps.list.outputs.scenarios }}
+        run: make selftest SCENARIOS="$LIST" NODE=node
+      - name: The shard's proof, markers, logs and frames
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: selftest-mac-${{ matrix.shard }}
+          path: |
+            build/selftest/result.json
+            build/selftest/*.done
+            build/selftest/*.log
+            build/selftest/*-[0-9][0-9].png
+          retention-days: 30
+          if-no-files-found: warn
+
+  selftest-mac:
+    name: selftest-mac
+    needs: shard
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Every shard passed
+        env:
+          SHARDS_RESULT: ${{ needs.shard.result }}
+        run: '[ "$SHARDS_RESULT" = success ]'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: selftest-mac-*
+          path: ${{ runner.temp }}/shards
+      - name: make selftest-check over the merged shards
+        run: |
+          mkdir -p build/selftest
+          node tools/selftest-proof.mjs merge build/selftest "$RUNNER_TEMP"/shards/*/result.json
+          make selftest-check NODE=node

@@ -7,6 +7,11 @@
 //   node tools/selftest-proof.mjs check <out> <scenario>...
 //     `make selftest-check` fails unless the last run passed, ran on HEAD with a clean
 //     tree and covered exactly today's scenarios. It prints one line for the pull request.
+//   node tools/selftest-proof.mjs merge <out> <shard-result.json>...
+//     CI runs the scenarios in shards on several runners, each a `make selftest` with a
+//     part of the list. merge writes <out>/result.json for all of them: it passes only if
+//     every shard passed on one and the same commit and no scenario ran twice; its
+//     seconds are the slowest shard's (the wall clock). `check` then judges it as above.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -28,6 +33,31 @@ export function record(out, rev, result, seconds, scenarios) {
   };
   writeFileSync(join(out, 'result.json'), JSON.stringify(proof, null, 2) + '\n');
   return proof;
+}
+
+// One proof from the shards' proofs, or the problems that keep them from being one.
+export function merge(parts) {
+  const found = [];
+  if (!parts.length) found.push('no shard results');
+  const commits = new Set(parts.map(p => p.commit));
+  if (commits.size > 1) found.push(`shards ran on different commits: ${[...commits].join(', ')}`);
+  const seen = new Set();
+  for (const p of parts) {
+    if (p.result !== 'pass') found.push(`a shard failed (${(p.scenarios || []).join(' ')})`);
+    for (const s of p.scenarios || []) {
+      if (seen.has(s)) found.push(`ran twice: ${s}`);
+      seen.add(s);
+    }
+  }
+  const proof = {
+    commit: commits.size === 1 ? [...commits][0] : null,
+    result: found.length ? 'fail' : 'pass',
+    scenarios: [...seen].sort(),
+    seconds: Math.max(0, ...parts.map(p => Number(p.seconds) || 0)),
+    finished: parts.map(p => p.finished).sort().at(-1) ?? new Date().toISOString(),
+    shards: parts.length,
+  };
+  return { proof, found };
 }
 
 // Returns the problems with a proof against a commit, a dirty flag and today's scenarios.
@@ -54,6 +84,13 @@ function main(argv) {
     record(out, rev, result, seconds, scenarios);
     return 0;
   }
+  if (mode === 'merge') {
+    const parts = rest.map(f => JSON.parse(readFileSync(f, 'utf8')));
+    const { proof, found } = merge(parts);
+    writeFileSync(join(out, 'result.json'), JSON.stringify(proof, null, 2) + '\n');
+    for (const p of found) console.error('selftest merge: ' + p);
+    return found.length ? 1 : 0;
+  }
   if (mode === 'check') {
     const path = join(out, 'result.json');
     const proof = existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : null;
@@ -65,10 +102,11 @@ function main(argv) {
       return 1;
     }
     const minutes = Math.round(proof.seconds / 6) / 10;
-    console.log(`selftest-check: ${proof.scenarios.length} Simulator scenarios passed on ${head.slice(0, 12)} (${minutes} min, ${proof.finished})`);
+    const where = proof.shards ? `, slowest of ${proof.shards} shards` : '';
+    console.log(`selftest-check: ${proof.scenarios.length} Simulator scenarios passed on ${head.slice(0, 12)} (${minutes} min${where}, ${proof.finished})`);
     return 0;
   }
-  console.error('usage: selftest-proof.mjs record|check <out> ...');
+  console.error('usage: selftest-proof.mjs record|check|merge <out> ...');
   return 2;
 }
 
