@@ -8,14 +8,41 @@ modules it describes (`core/swing`, `core/throwplan`, `core/camera`, `core/wind`
 `tune` tables) are kubb-engine's since v0.2.0, and the engine's copy of this note
 (`docs/notes/throw.md` there) is the one to update for a change to them.
 
+## The scene's files
+
+`tw.scenes.throw` is one scene in six files. `source/scenes/throw.lua` holds the public table
+and its tune, setup and the plan (`throw.new`, `prepare`, `reset`, `replan`, the arc floor,
+the setters other scenes call), the aim camera (`aimCamera`), the Playdate's swing on the
+clock (`cpuSwing`) and `throw.update`. It imports its parts in `source/scenes/throw/`, in
+this order:
+
+| File | What it holds | Takes from `throw.lua` | Gives back |
+| --- | --- | --- | --- |
+| `aim.lua` | the aim input: the plan's ticks, the d-pad, A and B, the crank's swing (timed and on the clock) | `clampMarker`, `clearLast`, `forwardLimit`, `planKey`, `replan`, `settleMarker` | `aimInput` |
+| `flight.lua` | the flight and the landing: knocks, `fire`, `launch`, `showAt`, the trace line, `landed`, the drilled kubbs kept, the flight frame | `nervesFor`, `planKey`, `replan` | `fire`, `launch`, `showAt`, `flightUpdate`, `knocks`, `keepDrilled`, `baseDown` |
+| `howto.lua` | HOW TO THROW, the crank's flip and the nudge's words | `freshPlan` | nothing |
+| `camera.lua` | the Playdate's throws: `throw.showAim`, the end and watch cameras, `throw.autoLaunch` | `fire`, `showAt` (from `flight.lua`), `aimCamera`, `clearLast`, `replan` | `autoFire`, `watchLaunch`, `watchFrame` |
+| `draw.lua` | the drawing: the circle, the arc and its fit, the dial and prompt, `throw.draw`, `throw.drawFrame`, the rail, flag and cue | `aimCamera` | `shoulderFit` |
+
+The hand-over is the internal table `tw.throwparts` (not the public table): `throw.lua` puts
+what the parts read on it before the first import, each part caches what it reads in its
+own locals at import and puts what it gives back on the table, and `throw.lua` reads that
+off after the import. So a frame's calls stay local-to-local, and no table or closure is made
+per frame. The one cycle, the flight calling the watch camera and the cameras calling the
+flight, is closed by `parts.linkFlight()` once `camera.lua` is loaded. The `throw-fields`
+self-test holds the public table's 49 fields and the tune's 52 names. A new file under
+`scenes/throw/` must be imported from `throw.lua`: `pdc` compiles a file nothing imports on
+its own.
+
 ## The throw
 
 DESIGN 4 is the rule book (Jamie and Tyler, 2026-11-15, after play-testing the stop on the
 notch: "one way to throw, modelled on how a real player throws"). The pure parts are
 `core/swing` (the crank only: the clock), `core/throwplan` (`tw.plan`: target, stance and
 plan to the clock's targets, and a measured swing to a launch) and `render/hud`'s clock,
-verdicts and plan chip; `scenes/throw.lua` puts them together, the same for batons and
-drilled kubbs. It replaced the stop on the notch, the A/B + crank swivel and loft, the
+verdicts and plan chip; `scenes/throw.lua` and its parts in `scenes/throw/` ("The scene's
+files" above) put them together, the same for batons and drilled kubbs. It replaced the
+stop on the notch, the A/B + crank swivel and loft, the
 double taps, `flight.loftBoost` in the player's throw, the loft plaque, the power chip,
 the stop and cut flags, the drill callout and the first HOW TO THROW (written again for
 this throw: "HOW TO THROW" below).
@@ -476,7 +503,7 @@ throw"; written for the clock throw 2026-11-15, and for the timed throw in 1.13.
 over the practice pitch, so every step is the real thing: the real crank and bar, the real
 circle, walk and plan, and real throws at the far base kubbs (recorded like any practice
 throw). Pure part `core/howto.lua` (`tw.howto`, `test_howto.lua`); panel `render/howto.lua`;
-glue in `scenes/throw.lua` (`throw.showHowTo`, `throw.stopHowTo`, `throw.howtoFrame`).
+glue in `scenes/throw/howto.lua` (`throw.showHowTo`, `throw.stopHowTo`, `throw.howtoFrame`).
 
 - **Steps** (`howto.STEPS`, DESIGN 4's order): 1 the crank is your arm (wind it back
   `howto.tune.windDeg`, 30 degrees, or more); 2 wind, press, press (any throw); 3 how far
@@ -736,7 +763,8 @@ Every number that is a guess lives in one table per module, with a comment:
   baton size, wobble. (`boostBelowDeg` and `flight.loftBoost`, the old player's low throw,
   were removed 2026-11-15, as were `swing.tune`'s launch and tumble ranges: the plan's
   scales set the speed, `plan.tumbleFor` the tumble.)
-- `tw.scenes.throw.tune` (`source/scenes/throw.lua`): refresh rate, walk speed, how far
+- `tw.scenes.throw.tune` (`source/scenes/throw.lua`; `cueS` is set in `scenes/throw/draw.lua`,
+  `endBox`, `watchCam` and `watchBox` in `scenes/throw/camera.lua`): refresh rate, walk speed, how far
   back the player may step, the circle's snap radius (`snapRadius`, `throw.aimAt` only) and how near a live target
   a circle moved by hand must be to stay put (`keepNear`), where the clock shows
   overpowered (`overDeg`), the Playdate's arm on the clock (`cpuSwingTime`,
@@ -814,7 +842,8 @@ about 29, and the three match-case throws averaged 4.6 to 7.2 ms a step; real ti
 steps per 20 ms), the draw (about 18 ms in flight, 11 after the hit) and the rest of the
 update (device run of 2026-11-13). The device cannot compute a
 throw in real time, so the picture always plays slower than real time; the goal is that it
-does so steadily. `source/scenes/throw.lua` and `source/core/playback.lua`:
+does so steadily. `source/scenes/throw.lua` (`throw.update`, the frame clock),
+`source/scenes/throw/flight.lua` (the flight frame) and `source/core/playback.lua`:
 
 - In flight the display is unlocked (`flightRate` 0) and every frame takes `framePeriod`
   (0.040 s): the physics gets what is left after the update's own work, the draw and the
