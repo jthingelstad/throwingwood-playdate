@@ -24,6 +24,19 @@ function import(name)
 	return chunk()
 end
 
+-- source/pdxinfo as the SDK gives it on the Playdate (playdate.metadata, which main.lua
+-- hands over as tw.pdxinfo): device/version reads the game's version and build from it.
+import "core/tw"
+tw.pdxinfo = {}
+do
+	local h = assert(io.open(sourceDir .. "/pdxinfo"))
+	for line in h:lines() do
+		local k, v = line:match("^([%w]+)=(.*)$")
+		if k then tw.pdxinfo[k] = v end
+	end
+	h:close()
+end
+
 -- A tiny assert-based harness.
 local tests = {}
 function test(name, fn) tests[#tests + 1] = { name = name, fn = fn, file = CURRENT_FILE } end

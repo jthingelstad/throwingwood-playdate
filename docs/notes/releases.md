@@ -1,7 +1,7 @@
 # Releases
 
 The release history moved out of `AGENTS.md` (2026-11-17). How to make a release is in
-`AGENTS.md` ("Commands", `make release`).
+`docs/AGENT-REFERENCE.md` ("Commands", `make release`).
 
 The [Playdate games site](https://playdate.thingelstad.xyz/throwing-wood/#try) hosts
 the sideload ZIP from 3.2.0 onward. The [Throwing Wood site](https://throwingwood.com/playdate/#get)

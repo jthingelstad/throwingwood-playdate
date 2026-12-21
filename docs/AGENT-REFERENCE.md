@@ -26,10 +26,14 @@ before working in the part it covers.
   are kubb-engine's: run them there.
 - `make clean`.
 - `make release`: a clean build zipped as `build/ThrowingWood-<version>.pdx.zip`, for
-  friends to sideload (play.date/account/sideload). Raise `version` and `buildNumber` in
-  `source/pdxinfo` for each one (a Playdate keeps the higher build), and the same pair in
-  `source/device/version.lua` (`tw.version`). pdxinfo is the source of truth;
-  `test_version.lua` fails when the two disagree, and `make release` runs it first. The
+  friends to sideload (play.date/account/sideload). `source/pdxinfo` is the version's one
+  source: raise `version` and `buildNumber` there for each one. `device/version`
+  (`tw.version`) reads the pair through `playdate.metadata`, which `main.lua` hands over
+  as `tw.pdxinfo` (the desktop tests read the file). `make release` refuses unless
+  `buildNumber` is above the last release tag's (`v*`, read from that tag's pdxinfo) and
+  `v<version>` is not tagged yet (a Playdate keeps the higher build), runs
+  `test_version.lua`, builds, and prints the ZIP's size and SHA-256 and the tag to create
+  once it is published (`tools/release-check.mjs`; it tags nothing). The
   title shows the game's version with the Kubb Engine's in parentheses, `3.2.0 (3.2.0)`
   (`tw.version.text`; the engine's from `source/engine/version.lua`). The build number is
   not in the label: it stays in pdxinfo and `tw.version.build`, and the bench logs print it

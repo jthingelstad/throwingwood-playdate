@@ -1,5 +1,5 @@
--- device/version must say what source/pdxinfo says (version and buildNumber),
--- and its label is the game's version with the engine's in parentheses.
+-- device/version reads source/pdxinfo (version and buildNumber), its one source, and its
+-- label is the game's version with the engine's in parentheses.
 import "device/version"
 
 local function read(rel)
@@ -10,19 +10,12 @@ local function read(rel)
 	return s
 end
 
-local function pdxinfo()
-	local t = {}
-	for line in read("source/pdxinfo"):gmatch("[^\n]+") do
-		local k, v = line:match("^([%w]+)=(.*)$")
-		if k then t[k] = v end
-	end
-	return t
-end
-
-test("device/version matches source/pdxinfo", function()
-	local info = pdxinfo()
-	expect.eq(tw.version.version, info.version, "version")
-	expect.eq(tw.version.build, tonumber(info.buildNumber), "buildNumber")
+test("device/version is source/pdxinfo's version and buildNumber", function()
+	local info = read("source/pdxinfo")
+	expect.eq(tw.version.version, info:match("\nversion=([^\n]+)"), "version")
+	expect.eq(tw.version.build, tonumber(info:match("\nbuildNumber=(%d+)")), "buildNumber")
+	expect.truthy(tw.version.version:match("^%d+%.%d+%.%d+$"), "a version x.y.z: " .. tw.version.version)
+	expect.truthy(math.type(tw.version.build) == "integer" and tw.version.build > 0, "a whole build number")
 end)
 
 test("device/version's engine is the vendored engine's own version", function()
@@ -34,4 +27,12 @@ end)
 test("device/version's text is version (engine version), no build", function()
 	expect.eq(tw.version.text, tw.version.version .. " (" .. tw.version.engine .. ")")
 	expect.truthy(tw.version.text:match("^%d+%.%d+%.%d+ %(%d+%.%d+%.%d+%)$"), "shape " .. tw.version.text)
+end)
+
+test("device/version.make takes the strings playdate.metadata gives", function()
+	local v = tw.versionOf.make({ version = "9.8.7", buildNumber = "42" }, "1.2.3")
+	expect.eq(v.version, "9.8.7")
+	expect.eq(v.build, 42)
+	expect.eq(v.text, "9.8.7 (1.2.3)")
+	expect.eq(tw.versionOf.make(nil, nil).text, "? (?)")
 end)

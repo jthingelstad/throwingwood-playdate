@@ -38,6 +38,9 @@
 import "CoreLibs/graphics"
 
 import "core/tw"
+-- source/pdxinfo as the SDK read it: device/version takes the game's version and build
+-- from it (the one source), before anything imports device/version.
+tw.pdxinfo = playdate.metadata
 -- core/scenes (engine 0.14) stores itself as tw.scenes, the name this game's screens
 -- register under (tw.scenes.title, tw.scenes.throw, ...). Imported before any of them,
 -- so they add themselves to its table (`tw.scenes = tw.scenes or {}`) and none is lost
