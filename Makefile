@@ -31,7 +31,7 @@ SIM_TIMEOUT := 300
 SCENARIOS := $(filter-out runner _%,$(basename $(notdir $(wildcard source/selftest/*.lua))))
 SOURCES   := $(shell find source -type f)
 
-.PHONY: sync-notation vendor-sync vendor-check build test test-lua test-node games realgames physfuzz mjref selftest selftest-check bench clean release
+.PHONY: sync-notation vendor-sync vendor-check vendor-check-tag build test test-lua test-node games realgames physfuzz mjref selftest selftest-check bench clean release
 
 build: $(PDX)
 
@@ -52,6 +52,11 @@ vendor-sync:
 
 vendor-check:
 	"$(NODE)" tools/vendor-engine.mjs check
+
+# CI: the same, and fails unless the tag's own files can be read (KUBB_ENGINE: a
+# checkout holding the tag engine-core.json names; validate.yml fetches it).
+vendor-check-tag:
+	KUBB_ENGINE="$(KUBB_ENGINE)" "$(NODE)" tools/vendor-engine.mjs check --tag
 
 test-lua:
 	"$(LUA)" tests/lua/run.lua

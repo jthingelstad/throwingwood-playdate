@@ -62,7 +62,8 @@ one global `tw` and return nothing (docs/AGENT-REFERENCE.md "Modules and `import
   write in the kubb-engine checkout from here.
 - `make vendor-check` (in `make test` and CI) fails when `source/core` or
   `source/engine/version.lua` differs from `engine-core.json`; with an engine checkout present it also checks `engine-core.json`
-  against the tag.
+  and the vendored bytes against the tag. CI fetches the tag from the public kubb-engine
+  repository and runs that full check (`make vendor-check-tag`).
 - The core's rules (pure Lua, no `playdate.*`, no tables per physics step, tolerances not
   bit-exact) and its notes, tests and tools are in kubb-engine's `AGENTS.md`.
 - Playdate-only pure modules live in `source/device/`, tested on the desktop like the core
