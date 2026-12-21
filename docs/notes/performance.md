@@ -403,7 +403,7 @@ stops is now one ordinary frame (11 to 42 ms) where it was 120 to 220.
 The check measures the new-floor case from build 17: the drive section's new row, "a kept
 drive raised to a new floor" (release 0 at 1.5 and 3 m, the stance walking back 4 mm a
 solve, then the circle moving away, mean and max). If the device's figure is under about
-10 ms at 3 m with its max under 20, the guard can go (`aimInput` in `scenes/throw.lua`),
+10 ms at 3 m with its max under 20, the guard can go (`aimInput` in `scenes/throw/aim.lua`),
 leaving the half-rate skip of "The aim at a short throw". By the same factors the default
 plan at 1.5 m should fall from 7.25 to about 2.5 ms, and the aim with B held down and up
 from 9.28 ms an update.

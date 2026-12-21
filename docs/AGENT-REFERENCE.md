@@ -155,7 +155,8 @@ kubb-engine's `docs/notes/`: a `docs/notes/` path in a comment under `source/cor
 vendored core) is that repository's, not this one's.
 
 - `docs/notes/throw.md`: the throw scene, HOW TO PLAY, HOW TO THROW, the aim camera,
-  the input provider, playback. Before touching `scenes/throw.lua` or the input.
+  the input provider, playback, and the scene's files (`scenes/throw.lua` and its parts in
+  `scenes/throw/`). Before touching any of them or the input.
 - `docs/notes/saved-players.md`: the roster, histories, PLAYERS, TEAMS, the save version,
   throw levels. Before touching the players screens or the datastore files.
 - `docs/notes/selftests.md`: running the Simulator, film mode, the helpers and every
