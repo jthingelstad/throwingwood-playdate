@@ -14,6 +14,11 @@ before working in the part it covers.
   and gates the game files its matches write. Frames land in `build/selftest/`.
   Use this target when a Playdate is attached. It keeps the automated Simulator off
   USB serial and the mounted Playdate disk so the hardware stays available.
+  Every run ends by writing `build/selftest/result.json` (`tools/selftest-proof.mjs`):
+  pass or fail, the commit (none when `source/`, `tools/`, `tests/` or the Makefile had
+  uncommitted changes), the scenarios and the seconds.
+- `make selftest-check`: fails unless that record says the last run passed on HEAD, with
+  a clean tree, over exactly today's scenarios; prints the line for the pull request.
 - `make vendor-sync TAG=vX.Y.Z` and `make vendor-check`: see "The core is vendored".
 - `make bench`: the physics benchmark on the desktop (`tools/bench.lua`; `--micro` adds
   `device/microbench`). The device side: `docs/notes/performance.md`.

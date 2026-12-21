@@ -16,6 +16,18 @@ Subsystem notes moved out of `AGENTS.md` (2026-11-17). The hard rules are also i
   the game's Data folder. So the runner writes `DONE`/`FAIL` to
   `~/Developer/PlaydateSDK/Disk/Data/com.throwingwood.playdate/selftest/<name>.done`, and
   the Makefile copies it to `build/selftest/` and checks it and the PNG sizes.
+- The proof (2026-12-21): every `make selftest` ends by writing `build/selftest/result.json`
+  (pass or fail, the commit, the scenarios, the seconds); a run on uncommitted changes in
+  `source/`, `tools/`, `tests/` or the Makefile records no commit. `make selftest-check`
+  fails unless the last run passed on HEAD with a clean tree over exactly today's
+  scenarios, and a pull request carries the line it prints.
+- Why GitHub does not run them (looked at 2026-12-21): the Linux Simulator runs headless
+  under xvfb (the cloud environment does it), so 88 scenarios in about 10 minutes would
+  fit 5 minutes in three or four shards. But the SDK licence (`SDK_LICENSE.md`, 1.0) grants
+  a non-transferable licence to install and use the SDK and forbids distributing or
+  transferring it; it says nothing of hosted CI machines, and a cached SDK in Actions
+  would be a copy held by GitHub. It does not clearly allow a hosted runner, so CI stays
+  without the Simulator until Panic says it may (or a self-hosted runner on Jamie's Mac).
 - The Simulator (SDK 3.1.2) often segfaults as it quits, after the scenario has written its
   marker; now and then the crash leaves it hanging until the timeout (`SIM_TIMEOUT`, 300 s). The Makefile
   counts a timed-out run by its `DONE` marker when there is one (and says so), so these
