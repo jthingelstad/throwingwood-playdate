@@ -287,3 +287,11 @@ test("practice: all seven drills keep earlier records after another run", functi
 		expect.eq(r.last[2], 0)
 	end
 end)
+
+test("build 31 on 3.2: set aside play in progress but finish a pending result", function()
+	local d = { v = save.version, engine = "3.2.0", game = { phase = "throw" } }
+	expect.eq(savetag.launch(d), "aside")
+	d.game.phase = "over"
+	d.completion = { time = { year = 2026, month = 12, day = 18, hour = 12, min = 0 } }
+	expect.eq(savetag.launch(d), "finish")
+end)
