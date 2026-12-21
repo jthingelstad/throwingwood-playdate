@@ -1,5 +1,5 @@
--- Allocation budgets: the per-frame functions in source/device and the enginetune
--- wrappers allocate nothing (AGENTS.md: "In per-frame paths avoid making tables or
+-- Allocation budgets: the per-frame functions in source/device and the caches the
+-- engine's handheld profile puts in front of it (core/profile) allocate nothing (AGENTS.md: "In per-frame paths avoid making tables or
 -- closures"). Each is called once to warm up, then many times with the collector
 -- stopped; collectgarbage("count") must not move. Desktop Lua 5.4 makes the same tables
 -- and closures as the Playdate's, so a count that moves here moves on the device.
@@ -92,14 +92,14 @@ test("alloc: the raise budget's probe allocates nothing between yields", functio
 	end)
 end)
 
-test("alloc: enginetune's carry cache allocates nothing on a repeated question", function()
+test("alloc: the handheld profile's carry cache allocates nothing on a repeated question", function()
 	local carry, ft = tw.flight.speedForCarry, tw.flight.tune
 	none("flight.speedForCarry (cached)", function()
 		carry(3, 0.3, 0.5, ft.dragK.baton)
 	end)
 end)
 
-test("alloc: enginetune's raise check allocates nothing per candidate once prepared", function()
+test("alloc: the handheld profile's raise check allocates nothing per candidate once prepared", function()
 	local pos = tw.raising.pose
 	local ctx = { king = pos(0, 4, true), others = {
 		{ id = "a", pose = pos(0.6, 3.6, true) }, { id = "b", pose = pos(-0.5, 4.3, true, 0.4) },
@@ -116,7 +116,7 @@ test("alloc: enginetune's raise check allocates nothing per candidate once prepa
 		kb = allocated(function()
 			for i = 1, #points do check(points[i], c) end
 		end, 50)
-	end, tw.enginetune.engineObstruction)
+	end, tw.profile.engine.obstruction)
 	decide(nil, ctx)
 	expect.truthy(kb == 0, string.format("raise check allocates %.3f KB over 50 x %d candidates", kb, #points))
 end)

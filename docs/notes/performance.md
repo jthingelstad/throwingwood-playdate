@@ -190,8 +190,8 @@ the spread. What stalls is the settle: a `par` decision costs 33 ms on the devic
 raise in one call at the end of a turn, with the screen still: eight kubbs went from 292
 to 490 ms, and the transition frame from 356 to 550 ms, a half-second freeze. The scene
 has no way to spread it, and spreading a still screen over frames would not hide it, so
-two plays are switched off on the device, in one place, `source/device/enginetune.lua`
-(each with this measurement): the Playdate at pro raises `apart` (`tw.cpu.raising.pro`;
+two plays are switched off on the device, in one place (since engine 3.3.2 the engine's
+`handheld` profile, which `source/device/enginetune.lua` names, with this measurement): the Playdate at pro raises `apart` (`tw.cpu.raising.pro`;
 0.12's Gym has `par` and `apart` level at pro against its attacker), and a person's kubbs
 raised by RAISING: AUTOMATIC go up `apart` (`scenes/match` names it in core/match's
 `raising` for a person's sides when the engine raises them). The advice stays where the
@@ -574,8 +574,9 @@ until the Playdate decides on it with a device measurement.
 ### Engine 1.8 low-drive aim
 
 In the 32-bit Playdate Simulator, the drive floor asks for the same inverse
-carry repeatedly while finding the lowest legal release. `device/carrycache`
-keeps the last speed and flight time. The key is the exact range, loft, hand
+carry repeatedly while finding the lowest legal release. The carry cache
+(`device/carrycache` then; since engine 3.3.2 `core/carrycache`, switched on by the
+`handheld` profile) keeps the last speed and flight time. The key is the exact range, loft, hand
 height above the target, drag, gravity and integration step. Other scene laws
 go straight to the engine. The input guard still solves once when movement
 stops, and the launch uses the same plan in that frame.
@@ -662,7 +663,7 @@ raised to a new floor at 3 m 69.61 ms walking and moving the circle (156.91, 156
 1.5 m 18.52 and 18.55 (34.69, 34.72); `plan.solve` at 6 m for a drilled kubb 3.84 ms
 (5.84); memory after a full collection 1843 KB (1867).
 
-The carry cache (`device/carrycache`, "Engine 1.8 low-drive aim") on 1.11, the Simulator,
+The carry cache ("Engine 1.8 low-drive aim"; `core/carrycache` since 3.3.2) on 1.11, the Simulator,
 median of five batch means of 20 solves, engine and cache alternated (ms a solve):
 
 | | core 1.8: engine / cache | core 1.11: engine / cache |
@@ -674,7 +675,7 @@ median of five batch means of 20 solves, engine and cache alternated (ms a solve
 
 1.11's floor search no longer asks the repeats the cache caught (the drive costs the same
 either way, and less than 1.8 with the cache), but a drilled kubb's plan still asks the
-same carry again and the cache halves it, so the switch stays (`device/enginetune`). The
+same carry again and the cache halves it, so the switch stays (the `handheld` profile). The
 `drive-solves` self-test still compares its 80 aims with the engine's.
 
 ### Engine 1.12
@@ -813,7 +814,8 @@ intervening yields.
 
 In one `raising.options` call the standing end slides, but its orientation
 and its neighbours stay fixed. After the two ordinary end checks,
-`device/raisecache` stores the four axes and thresholds that
+the raise cache (`device/raisecache` then; since engine 3.3.2 `core/raisecache`, switched on
+by the `handheld` profile) stores the four axes and thresholds that
 `rect.overlap` would otherwise construct at every trial. It keeps the
 engine's arithmetic order, including the tolerance at contact, and checks
 the king, stakes and neighbouring kubbs in the same order. The footprint
@@ -857,6 +859,22 @@ The replay is timed separately from the match updates. Compare the
 identical replay for the speed gain. The soak counts show how often long
 updates occurred across different matches. Build 26 had 0.36% over
 200 ms with a different third match (Kid instead of Beginner).
+
+### Engine 3.3.2: the handheld profile
+
+Engine 3.3.2 holds the Playdate's settings as data, the tune profile `handheld`
+(`core/profile`): `cpu.raising.pro` `apart`, `cpu.tune.king.step` 0.3, `names.max` at
+`namegen.max.player` (16), and the carry and raise caches, which moved from
+`source/device` into the engine (`core/carrycache`, `core/raisecache`) with their tests.
+`device/enginetune` names the profile once and no longer writes into the engine. Before
+the switch each value and each cache was compared, the game's own against the profile's,
+on the same core: every value identical; the two caches' code identical but for comments
+and the field checks the profile now makes; 20,000 inverse-carry questions with repeats,
+speed and time bit for bit the same from the old cache, the new one and the engine; 3,000
+crowded `raising.options` decisions (choice, forced, displaced and out) the same from all
+three. The physics-step counts, draw-call budgets and allocations were unchanged in the
+self-tests. Device frame time was not measured for it; `perfbench` before and after the
+change compares it.
 
 ## Drawing speed
 

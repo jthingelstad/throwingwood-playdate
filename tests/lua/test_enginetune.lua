@@ -1,8 +1,17 @@
 -- device/enginetune: the engine plays the Playdate switches off (docs/notes/performance.md
--- "Engine 0.13 on the device"), and what they do to core/match's raising by side.
+-- "Engine 0.13 on the device"), through the engine's handheld profile (core/profile, since
+-- 3.3.2), and what they do to core/match's raising by side.
 import "device/enginetune"
 import "core/match"
 local cpu, cmatch, et = tw.cpu, tw.match, tw.enginetune
+
+test("enginetune: the engine plays the handheld profile, with both caches in front of it", function()
+	local engine = tw.profile.engine
+	expect.eq(tw.profile.current, "handheld")
+	expect.truthy(tw.flight.speedForCarry ~= engine.speedForCarry, "carry cache on")
+	expect.truthy(tw.raising.options ~= engine.options, "raise cache on (options)")
+	expect.truthy(tw.raising.obstruction ~= engine.obstruction, "raise cache on (obstruction)")
+end)
 
 test("enginetune: the Playdate at pro raises apart; club and beginner as the engine has them", function()
 	expect.eq(cpu.raising.pro, "apart")
@@ -40,7 +49,6 @@ test("enginetune: field.king searches the throwing line every 0.3 m and still ke
 	import "core/world"
 	local autothrow, world = tw.autothrow, tw.world
 	expect.eq(cpu.tune.king.step, 0.3)
-	expect.eq(et.kingStep, 0.3)
 	for _, lv in ipairs { "club", "pro" } do
 		expect.eq(cpu.tune.king[lv], 1, lv .. " knows field.king")
 		for _, gap in ipairs { 0.3, 0.6, 1.0 } do

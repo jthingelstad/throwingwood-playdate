@@ -63,19 +63,25 @@ nothing else without asking. On Linux (the cloud environment) the Makefile uses
 
 - Playdate-only pure modules live in `source/device/` (`version`, `crank`, `frametel`,
   `microbench`, `namepick`, `enginetune`, `batonhand`, `corepieces`, `savetag`, `timedcrank`,
-  `carrycache`, `errlog`, `enginefield`, `savekeys`), tested on the desktop like the core and kept
+  `errlog`, `savekeys`), tested on the desktop like the core and kept
   free of `playdate.*`.
   Drawing, input and files live in `main.lua`, `input.lua`, `recorder.lua`, `scenes/`,
   `render/` and `selftest/`. In per-frame paths avoid making tables or closures.
 - Since engine 0.14 `core/scenes` stores itself as `tw.scenes`, the table the game's
   screens register under; `main.lua` imports it before any screen so both share one
   table (no name is shared). Import it first in any new entry point.
-- The engine's tune values the Playdate sets differently (plays that stall a frame on
-  the device, names up to 16 letters) are in `source/device/enginetune.lua`, each with
-  its measurement, never in `source/core`. Every engine field it or `device/raisecache`
-  replaces, writes or reads is listed and checked for its type first
-  (`device/enginefield`): a field a new engine tag renamed stops the game at launch, and
-  `make test`, with its name, instead of quietly becoming a new field.
+- The engine's tune values the Playdate plays differently (plays that stall a frame on
+  the device, names up to 16 letters, the carry and raise caches) are the engine's tune
+  profile `handheld` (`core/profile`, since engine 3.3.2). `source/device/enginetune.lua`
+  names it once, `tw.profile.use("handheld")`, before any match, and keeps each value's
+  measurement; it writes nothing into the engine's tables. The profile checks that every
+  field it sets exists with its type, and a field the engine renames is renamed in the
+  profile in the same engine commit (kubb-engine `tests/lua/test_profile.lua`, which also
+  holds the caches' tests). The engine's own functions behind the caches are
+  `tw.profile.engine.speedForCarry`, `.options` and `.obstruction` (the `drive-solves` and
+  `crowded-raise` self-tests compare against them). A new value goes into the profile in
+  kubb-engine, never into `source/core` here. `enginetune.autoRaising` (`apart` for a
+  person's kubbs raised by RAISING: AUTOMATIC) is the game's own, not the engine's.
 
 ## Tests
 

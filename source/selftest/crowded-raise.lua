@@ -28,7 +28,7 @@ tw.selftest.scenarios["crowded-raise"] = {
 	step = function(ctx)
 		local m, ref = position(), position()
 		local probe, decide = tw.raising.probe, tw.raising.options
-		tw.raising.probe, tw.raising.options = nil, tw.enginetune.engineRaiseOptions
+		tw.raising.probe, tw.raising.options = nil, tw.profile.engine.options
 		tw.soak.replay(ref)
 		tw.raising.probe, tw.raising.options = probe, decide
 		local ok, ms, yields = xpcall(tw.soak.replay, debug.traceback, m)

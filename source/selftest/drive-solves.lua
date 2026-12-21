@@ -176,7 +176,7 @@ st.scenarios["drive-solves"] = {
 		if ctx.done then
 			plan.solve = ctx.solve
 			local cached = tw.flight.speedForCarry
-			local ok, reference = pcall(drivePlans, tw.enginetune.engineSpeedForCarry)
+			local ok, reference = pcall(drivePlans, tw.profile.engine.speedForCarry)
 			tw.flight.speedForCarry = cached
 			assert(ok, reference)
 			assert(identical(reference, drivePlans(cached)), "cached aim differs from the engine")
