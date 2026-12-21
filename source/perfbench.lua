@@ -68,6 +68,7 @@
 -- off for the run.
 import "CoreLibs/graphics"
 import "core/tw"
+import "device/savekeys"
 import "core/bench"
 import "core/match"
 import "core/save"
@@ -680,7 +681,7 @@ local function turnLines(y)
 	return lines
 end
 
-local KEY = "perfbench-match"
+local KEY = tw.savekeys.perfMatch
 local function startLines(y)
 	local lines = { string.format("match start (ms, %d each; median [min-max]):", perf.tune.startReps) }
 	local scene = tw.scenes.match

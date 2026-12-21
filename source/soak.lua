@@ -22,6 +22,7 @@
 -- collection before and after, the most memory seen, and the save checks;
 -- then a summary and "soak done". Auto-lock is off while it runs.
 import "core/tw"
+import "device/savekeys"
 import "core/save"
 import "core/match"
 import "scenes/match"
@@ -34,7 +35,7 @@ soak.tune = {
 	maxTurns = 24,      -- past this the team on turn resigns (a match is bounded)
 	saveCheck = 7,      -- read the save back every this many throws
 	slowest = 6,        -- slowest frames listed per match
-	key = "soak-match", -- its own resume key
+	key = tw.savekeys.soakMatch, -- its own resume key
 	beginner = 3,       -- this match is against Beginner
 }
 
@@ -144,7 +145,7 @@ end
 
 local function replayFile()
 	local t = playdate.getCurrentTimeMilliseconds()
-	local m = assert(tw.save.unpack(playdate.datastore.read("soak-replay")))
+	local m = assert(tw.save.unpack(playdate.datastore.read(tw.savekeys.soakReplay)))
 	local ms, yields = soak.replay(m)
 	out { string.format("replay turn %d: raised %d, %s baton, %d yields, %d ms, build %d",
 		m.game.turn, m.settled.raised, ms.setup.side, yields,
