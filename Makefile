@@ -78,9 +78,12 @@ games realgames physfuzz mjref:
 # A marker that names a game file (file=games/...: match-whole, match-vs,
 # match-kid, players, auto-raise, set-save, togo) has that file
 # copied into build/selftest/games, and the notation gate runs over them.
+# The build 31 saves (tests/fixtures/saves/build-31) are in the pdx as fixtures-31/ for
+# the run only, for the saves-31 scenario; a release builds from clean without them.
 selftest: build
 	@rm -rf build/selftest
 	@mkdir -p build/selftest
+	@rm -rf "$(PDX)/fixtures-31" && mkdir -p "$(PDX)/fixtures-31" && cp tests/fixtures/saves/build-31/*.json "$(PDX)/fixtures-31/"
 	@rev=$$(git rev-parse HEAD) || exit 1; \
 	if [ -n "$$(git status --porcelain -- source tools Makefile tests)" ]; then rev=; fi; \
 	began=$$(date +%s); \
@@ -91,6 +94,7 @@ selftest: build
 	  rc=$$?; secs=$$(( $$(date +%s) - start )); \
 	  "$(NODE)" tools/selftest-result.mjs "$$s" "$(GAMEDATA)" "$(OUT)" "$$rc" "$$secs" "$(SIM_TIMEOUT)" || fail=1; \
 	done; \
+	rm -rf "$(PDX)/fixtures-31"; \
 	if [ -d "$(OUT)/games" ]; then "$(NODE)" tests/node/notation-gate.mjs "$(OUT)/games" || fail=1; fi; \
 	if [ "$$rev" != "$$(git rev-parse HEAD)" ] || [ -n "$$(git status --porcelain -- source tools Makefile tests)" ]; then rev=; fi; \
 	if [ "$$fail" = 0 ] && [ -n "$$rev" ]; then \

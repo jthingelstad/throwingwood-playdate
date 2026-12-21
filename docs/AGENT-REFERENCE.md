@@ -121,8 +121,10 @@ notation, physics, throwing order and tunables are kubb-engine's (its `AGENTS.md
   `savedmatch.lua`; docs/notes/match.md "Saves from another engine"). Every datastore key
   is named once, in `device/savekeys` (`tw.savekeys`): never write a key's string at a call
   site, and never change one (a renamed key loses that file for every player).
-  `tests/lua/test_saves31.lua` loads the released build's own saves
-  (`tests/fixtures/saves/build-31/`); add a folder like it for each release that changes a
+  The released build's own saves (`tests/fixtures/saves/build-31/`) are loaded twice: by
+  `tests/lua/test_saves31.lua` under desktop Lua, and by the `saves-31` self-test in the
+  Simulator through the game's own loaders (`make selftest` puts them in the pdx as
+  `fixtures-31/` for the run only). Add a folder like it for each release that changes a
   save.
 - **Self-tests**: a scenario is `source/selftest/<name>.lua` and must also be imported
   from `main.lua`; files starting with `_` are helpers. A Simulator that segfaults on quit
