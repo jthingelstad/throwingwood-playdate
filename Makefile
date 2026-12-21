@@ -84,6 +84,9 @@ selftest: build
 	  "$(NODE)" tools/selftest-result.mjs "$$s" "$(GAMEDATA)" "$(OUT)" "$$rc" "$$secs" "$(SIM_TIMEOUT)" || fail=1; \
 	done; \
 	if [ -d "$(OUT)/games" ]; then "$(NODE)" tests/node/notation-gate.mjs "$(OUT)/games" || fail=1; fi; \
+	if [ "$$fail" = 0 ] && [ -z "$$(git status --porcelain -- source tools Makefile tests)" ]; then \
+	  git rev-parse HEAD > "$(OUT)/commit" && printf '%s\n' $(SCENARIOS) > "$(OUT)/scenarios" || fail=1; \
+	fi; \
 	exit $$fail
 
 # The physics benchmark on the desktop (the device runs the same scenario from

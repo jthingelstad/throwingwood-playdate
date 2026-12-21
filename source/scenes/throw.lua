@@ -43,6 +43,7 @@ import "device/frametel"
 import "device/crank"
 import "device/timedcrank"
 import "device/batonhand"
+import "device/arcpoint"
 import "core/drill"
 import "core/throwplan"
 import "core/howto"
@@ -2126,7 +2127,7 @@ shoulderFit = function(s, c)
 		for i = t.arcSkip, t.arcPoints do
 			local tt = T * i / t.arcPoints
 			n = n + 1
-			fitX[n], fitY[n], fitZ[n] = x0 + vx * tt, y0 + vy * tt, h + vz * tt - 0.5 * g * tt * tt
+			fitX[n], fitY[n], fitZ[n] = tw.arcpoint(x0, y0, h, vx, vy, vz, g, tt)
 		end
 	end
 	local R = t.markerRadius
@@ -2181,7 +2182,7 @@ drawArc = function(s, c)
 	local px, py = nil, nil
 	for i = t.arcSkip, n do
 		local tt = T * i / n
-		local sx, sy = camera.project(c, x0 + vx * tt, y0 + vy * tt, h + vz * tt - 0.5 * g * tt * tt)
+		local sx, sy = camera.project(c, tw.arcpoint(x0, y0, h, vx, vy, vz, g, tt))
 		if dots then
 			if sx then
 				local climb = tt < apex
@@ -2222,7 +2223,7 @@ function throw.arcBox(s)
 	local on, all = 0, 0
 	for i = t.arcSkip, t.arcPoints do
 		local tt = T * i / t.arcPoints
-		local sx, sy = camera.project(c, x0 + vx * tt, y0 + vy * tt, h + vz * tt - 0.5 * g * tt * tt)
+		local sx, sy = camera.project(c, tw.arcpoint(x0, y0, h, vx, vy, vz, g, tt))
 		all = all + 1
 		if sx and sy <= 240 then on = on + 1; add(arc, sx, sy) end
 	end
