@@ -92,8 +92,8 @@ local function render(s)
 	gfx.clear(WHITE)
 	gfx.setColor(BLACK)
 	gfx.fillRect(0, 0, 400, 14)
-	ui.text(label, "MATCH OPTIONS", 6, 2, true)
-	ui.text(label, (s.mode == "vs") and "VS PLAYDATE" or "PASS + PLAY", 394, 2, true, "right")
+	ui.text(label, "MATCH OPTIONS", 6, ui.tune.railY, true)
+	ui.text(label, (s.mode == "vs") and "VS PLAYDATE" or "PASS + PLAY", 394, ui.tune.railY, true, "right")
 	local rowH = (#s.rows > 5) and t.rowH6 or t.rowH
 	for i, row in ipairs(s.rows) do
 		local y = t.top + (i - 1) * rowH

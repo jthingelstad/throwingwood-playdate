@@ -75,8 +75,8 @@ local function rail(left, right)
 	left, right = fitRail(label, left, right)
 	gfx.setColor(BLACK)
 	gfx.fillRect(0, 0, 400, 14)
-	ui.text(label, left, 6, 2, true)
-	if right and #right > 0 then ui.textDots(label, right, 394, 2, true, "right") end
+	ui.text(label, left, 6, ui.tune.railY, true)
+	if right and #right > 0 then ui.textDots(label, right, 394, ui.tune.railY, true, "right") end
 end
 sheet.rail = rail
 

@@ -194,8 +194,8 @@ end
 local function rail(label, left, right)
 	gfx.setColor(BLACK)
 	gfx.fillRect(0, 0, 400, 14)
-	ui.text(label, left, 6, 2, true)
-	if right then ui.text(label, right, 394, 2, true, "right") end
+	ui.text(label, left, 6, ui.tune.railY, true)
+	if right then ui.text(label, right, 394, ui.tune.railY, true, "right") end
 end
 
 -- The figures of player p on the right: name, when last played, games, hit rate, the
