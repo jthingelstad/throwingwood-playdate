@@ -43,6 +43,7 @@ import "device/frametel"
 import "device/crank"
 import "device/timedcrank"
 import "device/batonhand"
+import "device/lineorder"
 import "device/arcpoint"
 import "core/drill"
 import "core/throwplan"
@@ -94,6 +95,8 @@ throw.tune = {
 	                      -- whole pitch (9 m: past any circle) keeps it inside. The Playdate's alone
 	                      -- (the engine's session solves when asked). A throw, a let-go circle and
 	                      -- every other change still solve at once (launch: no stale plan is thrown)
+	besideMax = 0.5,      -- m across: a circle moved by hand this near a standing baseline kubb is
+	                      -- on it (they stand 1 m apart), so it stays when another one fell
 	keepNear = 1.0,       -- m: a circle moved by hand stays put for the next throw while a live
 	                      -- target stands this near it (else it goes onto the nearest target)
 	                      -- snaps onto it (the circle's radius, DESIGN 4)
@@ -627,12 +630,25 @@ end
 -- the default arc follows the targets: Codex on #98), else it stays on the
 -- target it is on while that still stands; otherwise it goes onto the live
 -- target nearest the thrower (s.targets; with none it stays where it is).
+-- A person's baton at the baseline's kubbs in a match (s.lineOrder, from
+-- setup.lineOrder: device/lineorder) starts at an end instead and goes across,
+-- as the engine's session offers it (kubb-engine 3.3.3 session/throw.lua).
+local function atLine(s)
+	if not s.lineOrder or #s.targets == 0 then return false end
+	for i = 1, #s.targets do if kindOf(s.targets[i]) ~= "base" then return false end end
+	return true
+end
+
 local function retarget(s, keep)
+	local line = atLine(s) and s.lineOrder or nil
+	if line and line.first then keep = false end
 	if keep and s.markerSet then
 		local sn, r = s.snaps, throw.tune.keepNear
+		-- a kubb of the line fell: a circle moved by hand stays only when it is on another
+		local across = line and line.fell and throw.tune.besideMax or r
 		for i = 1, #sn do
 			local dx, dy = sn[i].x - s.markerX, sn[i].y - s.markerY
-			if dx * dx + dy * dy <= r * r then
+			if dx * dx + dy * dy <= r * r and math.abs(dx) <= across then
 				settleMarker(s, false)
 				return
 			end
@@ -640,6 +656,10 @@ local function retarget(s, keep)
 	end
 	s.markerSet = false
 	local on = s.markerOn
+	if line and keep and on then
+		-- by name: the match's items are made again when the pieces before one changed
+		for i = 1, #s.snaps do if s.snaps[i].id == on.id then on = s.snaps[i] end end
+	end
 	if keep and on and not on.toppled then
 		for i = 1, #s.snaps do
 			if s.snaps[i] == on then
@@ -650,6 +670,12 @@ local function retarget(s, keep)
 		end
 	end
 	local tg = s.targets
+	if line then
+		local it = tw.lineorder.target(tg, #tg, line.dir, keep and s.markerX or nil, line.fell)
+		s.markerX, s.markerY, s.markerOn, s.markerKind = it.x, it.y, it, "base"
+		s.planDirty = true
+		return
+	end
 	local best, bd = nil, math.huge
 	for i = 1, #tg do
 		local dx, dy = tg[i].x - s.playerX, tg[i].y - s.playerY
@@ -812,6 +838,7 @@ function throw.prepare(s, setup)
 	s.markerNear = setup.markerNear
 	s.projectile, s.projectileId = setup.projectile, setup.kubb or setup.batonId
 	s.targetIds = setup.targets
+	s.lineOrder = setup.lineOrder
 	s.auto = false
 	updateTargets(s)
 	-- another team's turn: the last throw's dots and verdicts are not this team's

@@ -82,7 +82,10 @@ this throw: "HOW TO THROW" below).
   projectile) or what it is solved on did (`s.planLevel`: the meter or the level,
   `throw.planBy`). A new throw's circle starts on the live target nearest the
   thrower (`retarget`; it stays on its target while that stands: practice after a throw,
-  a team's later batons); the arc and tilt start afresh each match throw, and so does the
+  a team's later batons). A person's batons at the baseline's kubbs in a match go from one
+  end across instead (`device/lineorder`, as kubb-engine 3.3.3's session does): the first
+  starts on the leftmost or the rightmost standing kubb, one flip a turn, a hit goes to the
+  next one the same way, and past the last it comes back for the nearest left; the arc and tilt start afresh each match throw, and so does the
   spin, but for a kubb's: it is kept for the side's next kubb in the same inkast turn
   (`setup.turn`, set by `scenes/match`; as the engine's session does since 0.9) and goes
   when the turn ends or the side changes. Stay put: a
