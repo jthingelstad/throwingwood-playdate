@@ -444,6 +444,11 @@ local function nextThrow(s)
 	-- A person’s throw level controls the forward sweep and meter.
 	s.ts.throwLevel = setup.thrower and setup.thrower.throw or nil
 	s.ts.watching = cpuThrow
+	-- a person's batons at the baseline go from one end across (device/lineorder)
+	if not cpuThrow and setup.projectile == "baton" and not setup.kingShot then
+		local dir, first, fell = tw.lineorder.of(m.game, m.start)
+		setup.lineOrder = { dir = dir, first = first, fell = fell }
+	end
 	throw.prepare(s.ts, setup)
 	s.ts.instant = s.opts.instant or (cpuThrow and s.watch.skipping) or (not cpuThrow and s.opts.instantPlayer) or nil
 	-- the wind (match option WIND): a direction and speed for each turn, a

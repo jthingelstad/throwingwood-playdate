@@ -6,7 +6,8 @@
 -- at rest with its result line, 4 Team B's hand-off card, 5 Team B aiming
 -- (A's base kubbs now at the far end), 6 Team B's baton at rest. A's
 -- second baton must start from the first one's stance (stay put), B's first
--- straight behind its circle (the stance follows the target).
+-- straight behind its circle (the stance follows the target). A's first circle
+-- is on an end kubb, its second on that one or the next across.
 import "selftest/_match"
 import "selftest/_throw"
 
@@ -42,6 +43,9 @@ st.scenarios["match-opening"] = st.matchScenario {
 			h.pressA()
 			stage = 2
 		elseif stage == 2 and ms.phase == "play" and ts.mode == "aim" and h.idle() then
+			-- the baseline goes from one end across (device/lineorder)
+			ctx.from = ts.markerX
+			if math.abs(ctx.from) ~= 2 then error("the first circle is not on an end kubb: " .. ctx.from) end
 			shot()
 			-- a stance off the middle (as if A had walked it), to be kept for the next baton
 			tw.scenes.throw.setStance(ts, 0.6, ts.playerY)
@@ -60,6 +64,18 @@ st.scenarios["match-opening"] = st.matchScenario {
 			-- stay put: the second baton starts where the first was thrown from
 			if math.abs(ts.playerX - 0.6) > 1e-6 or not ts.stanceSet then
 				error(string.format("stance not kept: x %.2f (%s)", ts.playerX, tostring(ts.stanceSet)))
+			end
+			-- a miss leaves the circle, a hit takes it to the next kubb standing
+			local want = ctx.from
+			local dir = ctx.from < 0 and 1 or -1
+			for _ = 1, 5 do
+				local up = false
+				for i = 1, #ts.targets do up = up or math.abs(ts.targets[i].x - want) < 0.3 end
+				if up then break end
+				want = want + dir
+			end
+			if math.abs(ts.markerX - want) > 0.3 then
+				error(string.format("the second circle is at %.2f, not %.2f", ts.markerX, want))
 			end
 			h.feed(crankThrow(ts))
 			stage = 5
