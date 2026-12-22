@@ -26,6 +26,7 @@ local FIELDS = {
 
 local TUNE = {
 	"ahead", "arc", "arcDot", "arcFitFrom", "arcPoints", "arcSkip", "arcWidth", "backMax",
+	"besideMax",
 	"climbDot", "cpuBackShare", "cpuSwingTime", "cueS", "drillKeep", "endBox", "estRise",
 	"flightRate", "flipNoteS", "focusSpeed", "framePeriod", "frameRadius", "gesture",
 	"halfRateM", "halfWidth", "holdStarved", "howtoTap", "instantHold", "keepNear",
