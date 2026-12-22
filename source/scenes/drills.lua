@@ -193,11 +193,11 @@ local function renderMenu(s)
 	gfx.setColor(BLACK)
 	gfx.fillRect(0, 0, t.panelW, 240)
 	gfx.fillRect(0, 0, 400, 14)
-	ui.text(label, "PRACTICE", 6, 2, true)
+	ui.text(label, "PRACTICE", 6, ui.tune.railY, true)
 	-- who is practising (left/right): their records ("PLAYER:" says what left/right
 	-- change). No level: a person throws on the one meter (engine 0.13)
 	ui.text(label, "PLAYER: " .. (s.player and s.player.name or "NO ONE") .. "  < >",
-		394, 2, true, "right")
+		394, ui.tune.railY, true, "right")
 	-- rows a little closer together when the list would run into the buttons
 	local n = #s.items
 	local rowH = math.min(t.itemH, floor((t.listBottom - t.itemY) / n))

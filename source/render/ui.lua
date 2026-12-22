@@ -38,6 +38,7 @@ local ui = {}
 ui.tune = {
 	buttonR = 7,          -- the ring's radius (a 15 px disc)
 	buttonGap = 5,        -- disc to word
+	railY = 1,            -- the words on a screen's 14 px top bar: a clear pixel under them, as the match's
 	labelPaths = { "/System/Fonts/Roobert-10-Bold.pft", "/System/Fonts/Roobert-10-Bold" },
 }
 

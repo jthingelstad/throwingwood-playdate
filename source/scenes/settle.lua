@@ -149,7 +149,7 @@ local function rail(name, title, right, short)
 	gfx.fillRect(0, 0, 400, 14)
 	gfx.setColor(WHITE)
 	gfx.fillPolygon(4, 2, 12, 2, 9, 5, 12, 8, 6, 8, 6, 12, 4, 12)   -- the pennant
-	local ty = 2
+	local ty = ui.tune.railY
 	ui.text(f, name, 17, ty, true)
 	if title then
 		local t, x = settle.railTitle(name, title, right, short)
