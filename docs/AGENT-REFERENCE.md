@@ -66,7 +66,7 @@ nothing else without asking. On Linux (the cloud environment) the Makefile uses
 
 - Playdate-only pure modules live in `source/device/` (`version`, `crank`, `frametel`,
   `microbench`, `namepick`, `enginetune`, `batonhand`, `corepieces`, `savetag`, `timedcrank`,
-  `errlog`, `savekeys`, `lineorder`), tested on the desktop like the core and kept
+  `errlog`, `savekeys`, `lineorder`, `arcpoint`, `feedback`, `raisebudget`), tested on the desktop like the core and kept
   free of `playdate.*`.
   Drawing, input and files live in `main.lua`, `input.lua`, `recorder.lua`, `scenes/`,
   `render/` and `selftest/`. In per-frame paths avoid making tables or closures.

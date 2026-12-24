@@ -106,7 +106,8 @@ selftest: build
 
 # The proof a pull request needs: fails unless the last `make selftest` here passed on
 # HEAD, with no uncommitted change in source/, tools/, tests/ or the Makefile, and ran
-# every scenario there is today. It prints the line to put in the pull request.
+# every scenario there is today. CI's `selftest` check runs it over the shards' merged
+# proof (.github/workflows/selftest.yml); there is no line to paste into a pull request.
 selftest-check:
 	@"$(NODE)" tools/selftest-proof.mjs check "$(OUT)" $(SCENARIOS)
 
