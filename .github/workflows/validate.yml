@@ -10,9 +10,9 @@ name: validate
 # names, fetched from the public kubb-engine repository (so editing the core
 # and the manifest together cannot pass), the Lua tests on Lua 5.4 and the
 # notation gate on the runner's Node. What does not: the pdc build and the
-# Simulator self-tests (they need the Playdate SDK). Those run
-# locally with `make selftest` before a pull request is opened, and
-# `make selftest-check` proves the run passed on the commit pushed.
+# Simulator self-tests (they need the Playdate SDK). Those run on every pull
+# request in selftest.yml, whose `selftest` check is the proof that every
+# scenario passed on the commit pushed.
 on:
   workflow_dispatch:
   pull_request:
