@@ -3,7 +3,7 @@
 //   - a global nobody defines (a misspelled local), anywhere;
 //   - a field a module does not have, anywhere: tw.render.world.setPoze(), plan.tune.aimHieght,
 //     through `tw` or a local that names a module (`local plan <const> = tw.plan`), and one
-//     written to a module's settings (plan.tune.aimHieght = 1), which nothing would read;
+//     written to a module's settings (plan.tune.aimHieght = 1) that the module never reads;
 //   - more arguments than a module's function takes, in source/;
 //   - a console function or method the SDK does not have (gfx.drawTxt), in source/, by
 //     tools/sdk-names.json;
@@ -45,31 +45,55 @@ export function codeOnly(src) {
 }
 
 // What each name stands for, at each place in a file's code: resolve(name, at) is the whole path
-// (`tw.plan.tune`) when the last thing to declare that name before offset `at` was a local set to a
+// (`tw.plan.tune`) when the declaration of that name in force at offset `at` is a local set to a
 // plain path below `base` (`local plan <const> = tw.plan`, `local t = plan.tune`), and null when it
-// was an argument, a loop's variable or a local set to anything else.
+// is an argument, a loop's variable or a local set to anything else. A declaration holds to the
+// end of its block, by Lua's own rule.
 export function resolver(code, base) {
   const declared = new Map();
   const add = (name, at, to) => {
+    const d = { at, to, end: Infinity };
     if (!declared.has(name)) declared.set(name, []);
-    declared.get(name).push({ at, to });
+    declared.get(name).push(d);
+    blocks.at(-1).push(d);
   };
   const resolve = (name, at) => {
     if (name === base) return base;
-    return (declared.get(name) ?? []).findLast((d) => d.at < at)?.to ?? null;
+    return (declared.get(name) ?? []).findLast((d) => d.at < at && at < d.end)?.to ?? null;
   };
-  const names = (list) => list.split(',').map((n) => n.replace(/<\w+>/, '').trim());
-  for (const m of code.matchAll(/\blocal\s+function\s+(\w+)|\bfunction\b[^(\n]*\(([^)]*)\)|\bfor\s+([\w\s,]+?)\s*(?:=|\bin\b)|\blocal\s+(?!function\b)(\w+(?:[ \t]*<\w+>)?(?:\s*,\s*\w+(?:[ \t]*<\w+>)?)*)(?:[ \t]*=[ \t]*([^\n]*))?/g)) {
-    // after the values are read: `local t = t.tune` reads the t before it
-    const at = m.index + m[0].length - 1;
-    for (const n of names(m[1] ?? m[2] ?? m[3] ?? '')) if (n) add(n, at, null);
-    if (m[4] === undefined) continue;
-    const values = (m[5] ?? '').split(/[,;]/).map((v) => v.trim());
-    names(m[4]).map((n, i) => {
-      const v = (values[i] ?? '').match(/^([A-Za-z_]\w*)((?:\.\w+)*)$/);
-      const from = v && resolve(v[1], m.index);
-      return [n, from ? from + v[2] : null];
-    }).forEach(([n, to]) => add(n, at, to));
+  const names = (list) => list.split(',').map((n) => n.replace(/<\w+>/, '').trim()).filter(Boolean);
+  const blocks = [[]];
+  const close = (at) => { if (blocks.length > 1) for (const d of blocks.pop()) d.end = at; };
+  let loop = false;     // a `for` or `while` opened the block its `do` belongs to
+  const tokens = /\blocal\s+function\s+(\w+)\s*\(([^)]*)\)|\bfunction\b[^(\n]*\(([^)]*)\)|\bfor\s+([\w\s,]+?)\s*(?:=|\bin\b)|\blocal\s+(\w+(?:[ \t]*<\w+>)?(?:\s*,\s*\w+(?:[ \t]*<\w+>)?)*)(?=([ \t]*=[ \t]*)?([^\n]*))|\b(while|do|if|elseif|else|repeat|until|end)\b/g;
+  for (const m of code.matchAll(tokens)) {
+    const after = m.index + m[0].length - 1;
+    if (m[5] !== undefined) {
+      // in force after its values are read: `local t = t.tune` reads the t before it
+      const text = m[6] ? m[7] : '';
+      const stop = text.search(/;|\b(?:function|return|local|if|for|while|repeat|do|end|break|goto)\b/);
+      const read = stop < 0 ? text : text.slice(0, stop);
+      const values = read.split(',').map((v) => v.trim());
+      const to = names(m[5]).map((n, i) => {
+        const v = (values[i] ?? '').match(/^([A-Za-z_]\w*)((?:\.\w+)*)$/);
+        const from = v && resolve(v[1], m.index);
+        return [n, from ? from + v[2] : null];
+      });
+      for (const [n, path] of to) add(n, after + (m[6] ?? '').length + read.trimEnd().length, path);
+    } else if (m[2] !== undefined || m[3] !== undefined) {
+      if (m[1]) add(m[1], m.index, null);
+      blocks.push([]);
+      for (const n of names(m[2] ?? m[3])) add(n, after, null);
+    } else if (m[4] !== undefined) {
+      blocks.push([]);
+      loop = true;
+      for (const n of names(m[4])) add(n, after, null);
+    } else if (m[8] === 'do' && loop) loop = false;
+    else {
+      if (['elseif', 'else', 'until', 'end'].includes(m[8])) close(m.index);
+      if (!['until', 'end'].includes(m[8])) blocks.push([]);
+      if (m[8] === 'while') loop = true;
+    }
   }
   return resolve;
 }
@@ -162,8 +186,17 @@ function checker(folder, level, configFile) {
   });
 }
 
-// Which of the checker's findings are failures. `set`: the hooks the game sets once it runs.
-function failures(found, read, own, set = new Set()) {
+// Does a module's own source read this setting (tw.drill.tune.measuredAim: does drill.lua, or a
+// file in drill/)? One without a default is only known by that.
+export function readsSetting(sources, whole) {
+  const [module, , name] = whole.split('.').slice(-3);
+  const read = new RegExp(`\\.${name}\\b(?!\\s*=(?!=))`);
+  return Object.entries(sources).some(([f, src]) => new RegExp(`/${module}(\\.lua$|/)`).test(f) && read.test(codeOnly(src)));
+}
+
+// Which of the checker's findings are failures. `sources`: the game's and the core's;
+// `set`: the hooks the game sets once it runs.
+function failures(found, read, own, sources, set = new Set()) {
   const files = new Map();
   const at = (f) => {
     if (!files.has(f)) {
@@ -182,8 +215,9 @@ function failures(found, read, own, set = new Set()) {
     if (d.code === 'redundant-parameter') return own(d.file) && calledPath(f.code, offset, f.resolve) !== null;
     const whole = modulePath(f.code, offset, f.resolve);
     if (whole === null || set.has(short(whole))) return false;
-    // a module may be given a new field, a table of settings not: nothing would read it
-    return d.code === 'undefined-field' || /\.tune\.\w+$/.test(whole);
+    if (d.code === 'undefined-field') return true;
+    // written to a module's settings
+    return /^tw\.\w.*\.tune\.\w+$/.test(whole) && !readsSetting(sources, whole);
   });
 }
 
@@ -262,7 +296,7 @@ async function main(argv) {
     const planted = read(PLANTED);
     const want = planted.split('\n').flatMap((l, i) => (l.includes('-- PLANTED') ? [i + 1] : []));
     const got = new Set([
-      ...failures(plantedFound, () => planted, () => true),
+      ...failures(plantedFound, () => planted, () => true, everything),
       ...consoleFailures({ [PLANTED]: planted }, sdk),
     ].map((d) => d.line));
     const wrong = [...want.filter((l) => !got.has(l)).map((l) => `${PLANTED}:${l}: a planted mistake was not found`),
@@ -274,7 +308,7 @@ async function main(argv) {
     }));
     // the vendored core defines methods the game calls; what is wrong in it is not this repo's
     const bad = [
-      ...failures(found.filter((d) => d.file !== PLANTED && !isVendored(d.file)), read, isGame, set),
+      ...failures(found.filter((d) => d.file !== PLANTED && !isVendored(d.file)), read, isGame, everything, set),
       ...consoleFailures(everything, sdk).filter((d) => isGame(d.file)),
     ];
     if (unused) for (const d of found.filter((x) => x.code === 'unused-local' && isGame(x.file))) console.log(`unused  ${show(d)}`);

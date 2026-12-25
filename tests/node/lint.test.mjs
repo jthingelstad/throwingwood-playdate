@@ -2,7 +2,7 @@
 // planted mistakes each `make lint` must report (tests/fixtures/lint/planted.lua).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calledPath, codeOnly, consoleNames, fieldsSet, modulePath, resolver, unknownMethods } from '../../tools/lint.mjs';
+import { calledPath, codeOnly, consoleNames, fieldsSet, modulePath, readsSetting, resolver, unknownMethods } from '../../tools/lint.mjs';
 
 const pathOf = (src, field) => modulePath(src, src.lastIndexOf(`.${field}`) + 1, resolver(src, 'tw'));
 
@@ -21,6 +21,17 @@ test('a local names a module when set to a plain path, also through another loca
   assert.equal(pathOf('local plan = tw.plan\nlocal t = plan.tune\nx = t.aim', 'aim'), 'tw.plan.tune.aim');
   assert.equal(pathOf('local w = tw.world.new {}\nw.step()', 'step'), null);
   assert.equal(pathOf('local plan = tw.plan\ns.plan.solve()', 'solve'), null);
+});
+
+test('a name reused inside a block is the module again after it', () => {
+  const after = (block) => pathOf(`local plan = tw.plan\n${block}\nplan.solve()`, 'solve');
+  for (const block of ['function f(plan) return plan.a end', 'local f = function(plan)\nif plan then g() end\nend',
+    'for _, plan in ipairs(l) do g(plan.a) end', 'while x do local plan = {} g(plan.a) end', 'do local plan = 1 end',
+    'if x then local plan = {} elseif y then g() else local plan = 2 end', 'repeat local plan = {} until x',
+    'for i = 1, 2 do for _, plan in ipairs(l) do g() end end']) assert.equal(after(block), 'tw.plan.solve', block);
+  assert.equal(after('local plan = {}'), null);
+  assert.equal(pathOf('local plan = tw.plan\nif x then local plan = {} return plan.solve end', 'solve'), null);
+  assert.equal(pathOf('local plan = tw.plan\nif x then g() else local plan = {}\nplan.solve() end', 'solve'), null);
 });
 
 test('a name declared again is no longer the module', () => {
@@ -52,4 +63,10 @@ test('a method neither the game nor the SDK defines is found with its line', () 
     'b.lua': 'a:go()\na:stop()\na:rest()\n("x"):format(1)\n-- a:nope()\na:og()\nfont:getHeight()',
   }, ['getHeight']);
   assert.deepEqual(found, [{ file: 'b.lua', line: 6, name: 'og' }]);
+});
+
+test('a setting is known when its own module reads it, not when only written or read elsewhere', () => {
+  const sources = { 'core/drill.lua': 'x = t.map\nt.wrote = 1\n-- t.said', 'core/plan.lua': 'x = t.other' };
+  const known = (name) => readsSetting(sources, `tw.drill.tune.${name}`);
+  assert.deepEqual(['map', 'wrote', 'said', 'other'].map(known), [true, false, false, false]);
 });
