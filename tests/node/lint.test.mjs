@@ -34,6 +34,13 @@ test('a name reused inside a block is the module again after it', () => {
   assert.equal(pathOf('local plan = tw.plan\nif x then g() else local plan = {}\nplan.solve() end', 'solve'), null);
 });
 
+test('a repeat block\'s locals reach to the end of its until condition', () => {
+  assert.equal(pathOf('repeat\nlocal plan = tw.plan\nuntil plan.solve()', 'solve'), 'tw.plan.solve');
+  assert.equal(pathOf('local plan = tw.plan\nrepeat\nlocal plan = {}\nuntil plan.solve()\n', 'solve'), null);
+  assert.equal(pathOf('local plan = tw.plan\nrepeat\nlocal plan = {}\nuntil f(1,\n2)\nor plan.solve()\n', 'solve'), null);
+  assert.equal(pathOf('local plan = tw.plan\nrepeat\nlocal plan = {}\nuntil f(1,\n2)\nplan.solve()', 'solve'), 'tw.plan.solve');
+});
+
 test('a name declared again is no longer the module', () => {
   assert.equal(pathOf('local t = tw.plan.tune\nfunction f(t) return t.aim end', 'aim'), null);
   assert.equal(pathOf('local t = tw.plan.tune\nfor _, t in ipairs(l) do t.aim() end', 'aim'), null);
