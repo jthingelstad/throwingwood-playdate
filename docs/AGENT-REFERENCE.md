@@ -10,6 +10,8 @@ before working in the part it covers.
 - `make test`: `make vendor-check`, the Lua tests (`tests/lua/run.lua` on Lua 5.4: the
   Playdate's own modules) and the notation gate's own tests (`tests/node/notation-gate.mjs`
   over `tests/fixtures/games/`, `tests/node/gate-rejects.mjs` over `tests/fixtures/bad/`).
+- `make lint`: the linter and type checker ("The linter" below); `make lint-sdk` after using a
+  console function the game did not use before.
 - `make selftest`: builds, then runs every scenario in `source/selftest/` in the Simulator,
   and gates the game files its matches write. Frames land in `build/selftest/`.
   Use this target when a Playdate is attached. It keeps the automated Simulator off
@@ -103,6 +105,33 @@ nothing else without asking. On Linux (the cloud environment) the Makefile uses
   them; `make sync-notation` refreshes them from `../pk-kubb-score` (or `$PK_KUBB_SCORE`)
   at its latest tag (or `PKTAG=`) through git, which is read only: never write there or
   run `npm install` there.
+
+## The linter
+
+`make lint` (`tools/lint.mjs`, a step of CI's `validate`) runs `lua-language-server` over the
+game, the tests and the tools on types `tools/types.lua` makes by loading the game with a
+stand-in for the console, so nothing is annotated by hand. It fails on:
+
+- a global nobody defines;
+- a field a module does not have (`tw.render.world.setPoze`, `plan.tune.aimHieght`), through
+  `tw` or a local that names a module, and one written to a module's settings
+  (`plan.tune.aimHieght = 1`), which nothing would read. A hook main.lua gives a module
+  (`throw.howtoDone = function`) counts as its own;
+- in `source/`, more arguments than a module's function takes;
+- in `source/`, a console name or method that is not in `tools/sdk-names.json`: the names the
+  game uses that the SDK's documentation has. CI has no SDK there, so the list is kept in git.
+  After using a new one, `make lint-sdk` looks it up in the SDK and rewrites the list; what the
+  SDK does not have stays a failure. Review the diff.
+
+It does not report what it cannot know: a value that may be nil, a field of a game's own table.
+Each run must also find every mistake in `tests/fixtures/lint/planted.lua`. A line that reads a
+missing field on purpose ends in `---@diagnostic disable-line: undefined-field`. `source/core` is
+only read: kubb-engine's own `make lint` checks it. `node tools/lint.mjs --unused` lists the
+locals nothing uses. An editor with the Lua language server reads the same settings from
+`.luarc.json`, and the types once `make lint` has run.
+
+Install the checker with `brew install lua-language-server`. It is not in `make test`, which
+needs only Lua and Node. CI pins its version and sha256 in `validate.yml`.
 
 ## Rules to know before editing
 

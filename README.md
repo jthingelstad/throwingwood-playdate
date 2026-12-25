@@ -31,6 +31,7 @@ Design: `docs/DESIGN.md`. Working rules and commands: `AGENTS.md`.
 ```
 make build      # build/ThrowingWood.pdx
 make test       # Lua unit tests and the notation gate
+make lint       # linter and type checker (needs lua-language-server)
 make selftest   # scripted Simulator runs, frames in build/selftest/
 ```
 

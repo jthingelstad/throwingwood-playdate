@@ -8,8 +8,8 @@ name: validate
 # What runs here: that source/core is still the kubb-engine release recorded
 # in engine-core.json, checked against that manifest and against the tag it
 # names, fetched from the public kubb-engine repository (so editing the core
-# and the manifest together cannot pass), the Lua tests on Lua 5.4 and the
-# notation gate on the runner's Node. What does not: the pdc build and the
+# and the manifest together cannot pass), the Lua tests on Lua 5.4, the
+# notation gate on the runner's Node and the linter (`make lint`). What does not: the pdc build and the
 # Simulator self-tests (they need the Playdate SDK). Those run on every pull
 # request in selftest.yml, whose `selftest` check is the proof that every
 # scenario passed on the commit pushed.
@@ -51,3 +51,15 @@ jobs:
         run: make test-lua LUA=lua5.4
       - name: Notation gate
         run: make test-node NODE=node
+      - name: install lua-language-server
+        env:
+          VERSION: 3.19.4
+          SHA256: a43117ea088ff99c5b312e57c2d491d5fe4d31c9014550778d95aee1e356a558
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/luals.tar.gz" \
+            "https://github.com/LuaLS/lua-language-server/releases/download/$VERSION/lua-language-server-$VERSION-linux-x64.tar.gz"
+          echo "$SHA256  $RUNNER_TEMP/luals.tar.gz" | sha256sum -c -
+          mkdir "$RUNNER_TEMP/luals"
+          tar -xzf "$RUNNER_TEMP/luals.tar.gz" -C "$RUNNER_TEMP/luals"
+      - name: Lint and type check
+        run: make lint LUA=lua5.4 NODE=node LUA_LS="$RUNNER_TEMP/luals/bin/lua-language-server"
