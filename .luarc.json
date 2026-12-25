@@ -1,0 +1,21 @@
+{
+  "runtime.version": "Lua 5.4",
+  "runtime.special": { "import": "require" },
+  "runtime.path": ["source/?.lua"],
+  "workspace.library": ["build/lua-types"],
+  "workspace.ignoreDir": ["node_modules", "build", ".git", "tests/vendor"],
+  "workspace.checkThirdParty": false,
+  "workspace.maxPreload": 10000,
+  "workspace.preloadFileSize": 2000,
+  "diagnostics.globals": ["import"],
+  "diagnostics.disable": [
+    "ambiguity-1",
+    "cast-local-type",
+    "lowercase-global",
+    "missing-fields",
+    "need-check-nil",
+    "redefined-local",
+    "trailing-space",
+    "unbalanced-assignments"
+  ]
+}

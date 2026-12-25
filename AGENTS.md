@@ -16,11 +16,11 @@ the Playdate's own modules, the notation gate, errors, the notes map):
 - `main` takes changes only through a pull request with a green `validate` check on a
   branch that is up to date with `main` (ruleset "main: pull requests on a green
   validate"). Validation runs on the PR and on manual dispatch. Merges are rebase merges; auto-merge is on; branches are deleted on merge.
-- `validate` (`.github/workflows/validate.yml`) runs the vendor check, the Lua tests and
-  the notation gate. `selftest` (`.github/workflows/selftest.yml`) runs every Simulator
+- `validate` (`.github/workflows/validate.yml`) runs the vendor check, the Lua tests,
+  the notation gate and the linter (`make lint`). `selftest` (`.github/workflows/selftest.yml`) runs every Simulator
   scenario on GitHub's Linux runners in ten shards (about 3 minutes) and `make
   selftest-check` over their merged proof; a change only to docs passes it without a run.
-  Run `make test` locally before a PR, and `make selftest` for game, build or test changes
+  Run `make test` and `make lint` locally before a PR, and `make selftest` for game, build or test changes
   while you work; the `selftest` check on the pull request is the proof that every
   scenario passed on the commit pushed (no line to paste). `selftest-mac` runs the same on
   macOS on main: its frames match a local Mac run, the Linux job's do not.
@@ -39,7 +39,8 @@ the Playdate's own modules, the notation gate, errors, the notes map):
 
 `make build`, `make test` (the vendor check, the Lua tests and the notation gate's tests),
 `make selftest` (every scenario in the Simulator; use this target when a Playdate is
-attached) and `make selftest-check` (the proof that the last run passed on HEAD). The core's tests and measuring tools are kubb-engine's: run them there.
+attached), `make selftest-check` (the proof that the last run passed on HEAD) and `make lint`
+(misspelled names and wrong calls; docs/AGENT-REFERENCE.md "The linter"). The core's tests and measuring tools are kubb-engine's: run them there.
 Releasing (`make release`: raise `version` and `buildNumber` in `source/pdxinfo`, the one
 source; it refuses a build number not above the last release tag's) and every other
 target: docs/AGENT-REFERENCE.md "Commands".

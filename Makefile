@@ -16,6 +16,8 @@ LUA      := /opt/homebrew/opt/lua@5.4/bin/lua5.4
 NODE     := /opt/homebrew/bin/node
 endif
 PDC      := $(SDK)/bin/pdc
+# only for `make lint`
+LUA_LS   ?= lua-language-server
 GAMEDATA := $(SDK)/Disk/Data/com.throwingwood.playdate
 SIMDATA  := $(GAMEDATA)/selftest
 # pk-kubb-score: the sibling checkout, else its home in the throwingwood folder (for worktrees elsewhere).
@@ -31,7 +33,7 @@ SIM_TIMEOUT := 300
 SCENARIOS := $(filter-out runner _%,$(basename $(notdir $(wildcard source/selftest/*.lua))))
 SOURCES   := $(shell find source -type f)
 
-.PHONY: sync-notation vendor-sync vendor-check vendor-check-tag build test test-lua test-node games realgames physfuzz mjref selftest selftest-check scenarios bench clean release
+.PHONY: lint lint-sdk sync-notation vendor-sync vendor-check vendor-check-tag build test test-lua test-node games realgames physfuzz mjref selftest selftest-check scenarios bench clean release
 
 build: $(PDX)
 
@@ -66,6 +68,17 @@ test-node:
 	"$(NODE)" tests/node/gate-rejects.mjs
 	"$(NODE)" --test tests/node/*.test.mjs
 	"$(NODE)" tools/check-selftest-imports.mjs $(SCENARIOS)
+
+# The linter and type checker (tools/lint.mjs; a step of CI's `validate`): misspelled locals,
+# module functions, settings, methods and console functions, and calls with too many arguments.
+# Needs lua-language-server, so it is not part of `make test` (docs/AGENT-REFERENCE.md "The
+# linter"). `make lint-sdk` first asks the SDK's documentation about the console names the game uses.
+lint:
+	LUA="$(LUA)" LUA_LS="$(LUA_LS)" "$(NODE)" tools/lint.mjs
+
+lint-sdk:
+	LUA="$(LUA)" LUA_LS="$(LUA_LS)" "$(NODE)" tools/lint.mjs --sdk "$(SDK)"
+	git --no-pager diff --stat -- tools/sdk-names.json
 
 # The core's tests and measuring tools moved to kubb-engine with the core.
 games realgames physfuzz mjref:

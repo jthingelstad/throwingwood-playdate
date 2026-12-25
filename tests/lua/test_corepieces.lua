@@ -14,7 +14,7 @@ test("core pieces: every faithful switch is off and the computer's hand is the c
 	expect.eq(corepieces.check(), nil)
 	expect.eq(#corepieces.off, 10, "the switches checked")
 	-- (engine 1.10.0) the grass keeps no dents: the switch is gone from the core
-	expect.eq(tw.world.tune.grassStiffness, nil, "world.tune.grassStiffness")
+	expect.eq(tw.world.tune.grassStiffness, nil, "world.tune.grassStiffness")  ---@diagnostic disable-line: undefined-field
 end)
 
 test("core pieces: the Playdate's own tune is as it was", function()
