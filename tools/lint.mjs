@@ -64,6 +64,18 @@ export function resolver(code, base) {
   const names = (list) => list.split(',').map((n) => n.replace(/<\w+>/, '').trim()).filter(Boolean);
   const blocks = [[]];
   const close = (at) => { if (blocks.length > 1) for (const d of blocks.pop()) d.end = at; };
+  // `until`'s condition still sees its block's locals: the end of the line it closes on, all brackets
+  // shut and no operator left open
+  const conditionEnd = (from) => {
+    for (const m of code.slice(from).matchAll(/\n/g)) {
+      const cond = code.slice(from, from + m.index);
+      const open = (cond.match(/[({[]/g) ?? []).length - (cond.match(/[)}\]]/g) ?? []).length;
+      const goesOn = /(?:\b(?:and|or|not)|[-+*/%^#<>=~.,&|:])\s*$/.test(cond) || !cond.trim()
+        || /^\s*(?:(?:and|or)\b|[-+*/%^<>=~.&|:)])/.test(code.slice(from + m.index));
+      if (open <= 0 && !goesOn) return from + m.index;
+    }
+    return code.length;
+  };
   let loop = false;     // a `for` or `while` opened the block its `do` belongs to
   const tokens = /\blocal\s+function\s+(\w+)\s*\(([^)]*)\)|\bfunction\b[^(\n]*\(([^)]*)\)|\bfor\s+([\w\s,]+?)\s*(?:=|\bin\b)|\blocal\s+(\w+(?:[ \t]*<\w+>)?(?:\s*,\s*\w+(?:[ \t]*<\w+>)?)*)(?=([ \t]*=[ \t]*)?([^\n]*))|\b(while|do|if|elseif|else|repeat|until|end)\b/g;
   for (const m of code.matchAll(tokens)) {
@@ -90,7 +102,8 @@ export function resolver(code, base) {
       for (const n of names(m[4])) add(n, after, null);
     } else if (m[8] === 'do' && loop) loop = false;
     else {
-      if (['elseif', 'else', 'until', 'end'].includes(m[8])) close(m.index);
+      if (m[8] === 'until') close(conditionEnd(m.index + m[0].length));
+      if (['elseif', 'else', 'end'].includes(m[8])) close(m.index);
       if (!['until', 'end'].includes(m[8])) blocks.push([]);
       if (m[8] === 'while') loop = true;
     }
