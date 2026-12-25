@@ -115,7 +115,7 @@ stand-in for the console, so nothing is annotated by hand. It fails on:
 - a global nobody defines;
 - a field a module does not have (`tw.render.world.setPoze`, `plan.tune.aimHieght`), through
   `tw` or a local that names a module, and one written to a module's settings
-  (`plan.tune.aimHieght = 1`), which nothing would read. A hook main.lua gives a module
+  (`plan.tune.aimHieght = 1`) that the module never reads. A hook main.lua gives a module
   (`throw.howtoDone = function`) counts as its own;
 - in `source/`, more arguments than a module's function takes;
 - in `source/`, a console name or method that is not in `tools/sdk-names.json`: the names the
