@@ -33,7 +33,7 @@ SIM_TIMEOUT := 300
 SCENARIOS := $(filter-out runner _%,$(basename $(notdir $(wildcard source/selftest/*.lua))))
 SOURCES   := $(shell find source -type f)
 
-.PHONY: lint lint-sdk sync-notation vendor-sync vendor-check vendor-check-tag build test test-lua test-node games realgames physfuzz mjref selftest selftest-check scenarios bench clean release
+.PHONY: lint lint-tools lint-sdk sync-notation vendor-sync vendor-check vendor-check-tag build test test-lua test-node games realgames physfuzz mjref selftest selftest-check scenarios bench clean release
 
 build: $(PDX)
 
@@ -75,6 +75,10 @@ test-node:
 # linter"). `make lint-sdk` first asks the SDK's documentation about the console names the game uses.
 lint:
 	LUA="$(LUA)" LUA_LS="$(LUA_LS)" "$(NODE)" tools/lint.mjs
+
+# The linters for the JavaScript, Python and shell tools (a step of CI's `validate`).
+lint-tools:
+	tools/lint-tools.sh
 
 lint-sdk:
 	LUA="$(LUA)" LUA_LS="$(LUA_LS)" "$(NODE)" tools/lint.mjs --sdk "$(SDK)"

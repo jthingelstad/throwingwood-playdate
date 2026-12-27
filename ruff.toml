@@ -1,0 +1,11 @@
+# Python mistakes: names that do not exist, code nothing uses, traps of the language.
+# Nothing about layout or style. Run by tools/lint-tools.sh.
+target-version = "py311"
+
+[lint]
+select = ["F", "E9", "B", "PLE"]
+ignore = ["B905"]  # zip() without strict=: a choice here, not a mistake
+
+[lint.per-file-ignores]
+# There when the check came, each looked at and harmless. Add nothing here for new code.
+"tools/art/build.py" = ["B023"]  # called inside the loop that defines it

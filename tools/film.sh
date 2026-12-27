@@ -22,6 +22,7 @@ for s in $(python3 tools/film.py --scenes); do
 		echo "film: $s did not finish ($(cat "$DATA/$s.done" 2>/dev/null || echo 'no marker')); no reel" >&2
 		exit 1
 	fi
+	# shellcheck disable=SC2010 # names this script made itself
 	echo "filmed $s: $(ls "$OUT" | grep -c "^$s-f") frames"
 done
 python3 tools/film.py "$OUT"
