@@ -17,10 +17,10 @@ the Playdate's own modules, the notation gate, errors, the notes map):
   branch that is up to date with `main` (ruleset "main: pull requests on a green
   validate"). Validation runs on the PR and on manual dispatch. Merges are rebase merges; auto-merge is on; branches are deleted on merge.
 - `validate` (`.github/workflows/validate.yml`) runs the vendor check, the Lua tests,
-  the notation gate and the linter (`make lint`). `selftest` (`.github/workflows/selftest.yml`) runs every Simulator
+  the notation gate and the linters (`make lint`, and `make lint-tools` for the JavaScript, Python and shell). `selftest` (`.github/workflows/selftest.yml`) runs every Simulator
   scenario on GitHub's Linux runners in ten shards (about 3 minutes) and `make
   selftest-check` over their merged proof; a change only to docs passes it without a run.
-  Run `make test` and `make lint` locally before a PR, and `make selftest` for game, build or test changes
+  Run `make test`, `make lint` and `make lint-tools` locally before a PR, and `make selftest` for game, build or test changes
   while you work; the `selftest` check on the pull request is the proof that every
   scenario passed on the commit pushed (no line to paste). `selftest-mac` runs the same on
   macOS on main: its frames match a local Mac run, the Linux job's do not.

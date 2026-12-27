@@ -10,7 +10,7 @@ before working in the part it covers.
 - `make test`: `make vendor-check`, the Lua tests (`tests/lua/run.lua` on Lua 5.4: the
   Playdate's own modules) and the notation gate's own tests (`tests/node/notation-gate.mjs`
   over `tests/fixtures/games/`, `tests/node/gate-rejects.mjs` over `tests/fixtures/bad/`).
-- `make lint`: the linter and type checker ("The linter" below); `make lint-sdk` after using a
+- `make lint`: the linter and type checker ("The linter" below); `make lint-tools` for the JavaScript, Python and shell; `make lint-sdk` after using a
   console function the game did not use before.
 - `make selftest`: builds, then runs every scenario in `source/selftest/` in the Simulator,
   and gates the game files its matches write. Frames land in `build/selftest/`.
@@ -132,6 +132,13 @@ locals nothing uses. An editor with the Lua language server reads the same setti
 
 Install the checker with `brew install lua-language-server`. It is not in `make test`, which
 needs only Lua and Node. CI pins its version and sha256 in `validate.yml`.
+
+The JavaScript, Python and shell tools have `make lint-tools` (`tools/lint-tools.sh`, a step of
+CI's `validate`): oxlint and ruff at versions pinned in the script, which `npx` and `pipx` fetch
+on first use, and the machine's own shellcheck. The rules are named in
+`.oxlintrc.json` and `ruff.toml`: names that do not exist, code nothing uses, promises nobody
+waits for, comparisons that cannot be true. No style and no layout. What was there
+when it came is excused by file at the end of each; new code is not.
 
 ## Rules to know before editing
 

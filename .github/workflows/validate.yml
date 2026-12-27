@@ -9,7 +9,7 @@ name: validate
 # in engine-core.json, checked against that manifest and against the tag it
 # names, fetched from the public kubb-engine repository (so editing the core
 # and the manifest together cannot pass), the Lua tests on Lua 5.4, the
-# notation gate on the runner's Node and the linter (`make lint`). What does not: the pdc build and the
+# notation gate on the runner's Node and the linters (`make lint`, `make lint-tools`). What does not: the pdc build and the
 # Simulator self-tests (they need the Playdate SDK). Those run on every pull
 # request in selftest.yml, whose `selftest` check is the proof that every
 # scenario passed on the commit pushed.
@@ -51,6 +51,8 @@ jobs:
         run: make test-lua LUA=lua5.4
       - name: Notation gate
         run: make test-node NODE=node
+      - name: Lint the JavaScript, Python and shell tools
+        run: make lint-tools
       - name: install lua-language-server
         env:
           VERSION: 3.19.4
