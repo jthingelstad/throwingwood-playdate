@@ -35,8 +35,8 @@ scene at a time and rebuilds the System Menu for it (the scene's own item; until
   targets; `s.auto = false` stops it in mode `done` after the rest hold) and over (the
   winner card; the game file was written to `games/` in the Data folder, DESIGN 7; A is a
   rematch, B the title). The
-  engine rules on a throw as soon as it is at rest, so the result line shows during the
-  rest hold; then the next throw is set up from the engine's state plus the turn's debris
+  engine rules on a throw in the frame after it comes to rest, so the result line shows during the
+  rest hold ("The end of a throw", below); then the next throw is set up from the engine's state plus the turn's debris
   (below): standing pieces are where the engine says (kubbs pushed out are put back, raised
   and punishment kubbs appear).
 - Out kubbs stay on the pitch (Jamie, 2026-11-13): the engine keeps every kubb thrown this
@@ -217,6 +217,13 @@ scene at a time and rebuilds the System Menu for it (the scene's own item; until
   offered next time. `main.lua`: title -> `teams` -> `options` -> `play`; a rematch keeps
   the options; a resumed match keeps its raising (the save's `opts.autoSettle`; surface and
   opening are the engine's own). Self-test `options`.
+- The end of a throw: the landing (`flight.landed`), the ruling (`scoreRest`) and the save
+  (`saveRest`) each get a frame of their own. In one frame they held the picture 180 to
+  380 ms on the device (the soak of 2026-12-28). `scene.restStep(s)` says which is still to
+  come, "score" or "save". `finishRest` does what is left at once: for the next throw when
+  the rest hold is skipped, for `scene.canLeave` (the menu, a rematch) and for
+  `scene.saveNow` (sleep, Home). The soak names the step in its slowest frames. Self-test
+  `match-finish` leaves before each step.
 - Saved games and resume (`core/save.lua`, pure and tested): as soon as each throw is
   ruled on (at rest, so leaving for the title during the rest hold cannot give the throw
   back), before every settle step and after every raise and punishment kubb placed by hand

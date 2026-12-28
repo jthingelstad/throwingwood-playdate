@@ -682,7 +682,8 @@ local function turnLines(y)
 				if s.ts.mode == "flight" then fs, fn = fs + ms, fn + 1 end
 				nfr = nfr + 1
 				y()
-				if s.cpuThrows >= 1 and s.ts.mode ~= "flight" and s.ts.mode ~= "cpuswing" and s.resolved then break end
+				if s.cpuThrows >= 1 and s.ts.mode ~= "flight" and s.ts.mode ~= "cpuswing" and s.resolved
+					and not scene.restStep(s) then break end
 			end
 			worst[i], chooseF[i], flight[i], nflight[i] = mx, ch, fn > 0 and fs / fn or 0, fn
 		end

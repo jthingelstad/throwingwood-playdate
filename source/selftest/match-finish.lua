@@ -37,13 +37,38 @@ local function newMatch(teams)
 	return scene.new(tw.input.scripted({}), { teams = teams, skipHandoff = true, saveKey = key })
 end
 
--- A first baton topples the king early. The engine decides the winner
--- during this frame, before the winner card or any subsequent scene.
-local function win(s)
+-- A first baton topples the king early, at rest and not yet ruled on.
+local function land(s)
 	s.ts.mode, s.ts.restTime, s.ts.last = "rest", 0, { legal = true }
 	s.ts.result = { bodies = {}, toppled = { "king" }, touched = { "king" }, kingToppled = true }
+	assert(scene.restStep(s) == "score")
+end
+
+-- The engine decides the winner in one frame and the match is committed in the
+-- next, both before the winner card or any subsequent scene.
+local function win(s)
+	land(s)
 	scene.update(s)
 	assert(s.phase == "play" and s.ts.mode == "rest" and s.m.game.winner == "B")
+	assert(scene.restStep(s) == "save" and not s.finalized)
+	scene.update(s)
+	assert(s.phase == "play" and s.ts.mode == "rest" and not scene.restStep(s))
+end
+
+-- Leaving or sleeping before the throw is scored, or between its score and its
+-- save, must keep the throw: a miss, read back from the save.
+local function leaveEarly(teams, leave, frames)
+	local s = newMatch(teams)
+	s.ts.mode, s.ts.restTime, s.ts.last = "rest", 0, { legal = true }
+	s.ts.result = { bodies = {}, toppled = {}, touched = {} }
+	local left = s.m.game.batonsLeft
+	for _ = 1, frames do scene.update(s) end
+	assert(scene.restStep(s) == (frames == 0 and "score" or "save"))
+	leave(s)
+	assert(not scene.restStep(s) and s.throws == 1)
+	local m = assert(tw.save.unpack(store.read(key)))
+	assert(m.game.batonsLeft == left - 1, "the throw was given back")
+	store.delete(key)
 end
 
 local function restart()
@@ -73,6 +98,10 @@ tw.selftest.scenarios["match-finish"] = {
 		end
 		tw.players.save(r)
 		local teams = tw.lineup.teams(lineup)
+		for frames = 0, 1 do
+			leaveEarly(teams, scene.canLeave, frames)
+			leaveEarly(teams, scene.saveNow, frames)
+		end
 		local first = newMatch(teams)
 		win(first)
 		assert(scene.canLeave(first) and first.finalized and not store.read(key))

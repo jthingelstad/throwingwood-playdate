@@ -127,7 +127,8 @@ Subsystem notes moved out of `AGENTS.md` (2026-11-17). The hard rules are also i
   finished match cut short (title frames without RESUME and with the upgrade notice); then `savedmatch.open`, B RESUME's path: this engine's save opens in
   the match scene and stays, and the same save with its kubbs gone or its turn a word fails
   there and is set aside.
-- `match-finish` resolves a winning throw during the rest hold, then repeats with
+- `match-finish` first leaves and sleeps before a throw is scored and again before it is
+  saved, and the save must hold the throw. It then resolves a winning throw during the rest hold, then repeats with
   failures at checkpoint replacement, archive write and close, a player's history
   and checkpoint removal. Reloads check the winner's file and both players' totals.
 - `games`: the games list over three game files the test writes (frames: the list, the
