@@ -51,6 +51,7 @@ add, no rearranged maths. Do not add `-ffast-math` or `-O3` without the check be
   the last digit.
 - `perfbench` (docs/notes/performance.md) does the same for four throws on the device,
   where the C comes from another compiler: ms a step for each, and `the same` or what
-  differed.
+  differed. The Lua's throw is run half a second at a time: whole, it took about the 10 s
+  after which the Playdate's watchdog resets it, and did (2026-12-28).
 - After an engine update both run again. A new field the C needs arrives by itself: the
   names come from the engine's own tables (`kubbcFields`).

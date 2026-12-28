@@ -844,9 +844,16 @@ local function physicsLines(y)
 		for _, how in ipairs({ "lua", "whole", "slices" }) do
 			mark("physics: throw " .. i .. " " .. how)
 			y()
+			-- the time the pauses take is not the throw's
+			local away = 0
+			local function pause()
+				local t = msNow()
+				y()
+				away = away + msNow() - t
+			end
 			local t0 = msNow()
-			pbs[how] = check.play(i, i % 2 == 0, how, true)
-			ms[how] = msNow() - t0
+			pbs[how] = check.play(i, i % 2 == 0, how, true, pause)
+			ms[how] = msNow() - t0 - away
 			total[how] = total[how] + ms[how]
 		end
 		local steps = pbs.lua.w.steps

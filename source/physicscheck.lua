@@ -109,15 +109,29 @@ end
 
 -- One throw, `how`: "lua", "whole" (one call), "slices" (as a scene does) or "handover"
 -- (the C turned off and on again as it flies). The playback; what differed live, if anything.
--- `timed`: no live check, so that only the throw is timed.
-local function play(i, debris, how, timed)
+-- `timed`: no live check, so that only the throw is timed. `y` (perfbench's yield): called
+-- between slices, the C as it was found, since a throw in Lua takes about as long on the
+-- device as its watchdog allows one update (10 s). "whole" is one call to the C all the same.
+local function play(i, debris, how, timed, y)
 	local t, was = THROWS[i], world.native
 	world.native = how ~= "lua"
 	local live
 	local pb = playback.new(thrown(t, debris), 1 / playdate.display.getRefreshRate())
 	local slices = 0
 	local twin = how == "slices" and not timed and thrown(t, debris)
-	if how == "whole" or how == "lua" then playback.finish(pb)
+	local function pause()
+		local now = world.native
+		world.native = was
+		y()
+		world.native = now
+	end
+	if how == "whole" or (how == "lua" and not y) then playback.finish(pb)
+	elseif how == "lua" then
+		while not pb.done do
+			playdate.resetElapsedTime()
+			playback.advance(pb, playdate.isSimulator and 0.005 or 0.5, playdate.getElapsedTime)
+			pause()
+		end
 	else
 		while not pb.done do
 			slices = slices + 1
@@ -129,6 +143,7 @@ local function play(i, debris, how, timed)
 			pb.frame = pb.frames
 			live = live or (twin and sameLive(pb.w, twin))
 			if slices > 20000 then error(how .. " never ends", 0) end
+			if y then pause() end
 		end
 	end
 	world.native = was
