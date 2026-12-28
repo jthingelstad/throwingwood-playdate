@@ -25,6 +25,8 @@ tw.savekeys = {
 	-- the last match options, THROW TO GO ({ on }), the Playdate's turn speed ({ speed })
 	-- and the last lineups per mode (players.fileKey: per run kind)
 	matchopts = "matchopts",
+	-- which game VS PLAYDATE plays ({ game, innings, rules }: scenes/baseball)
+	game = "game",
 	togo = "togo",
 	watch = "watch",
 	teams = "teams",

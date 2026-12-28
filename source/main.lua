@@ -60,6 +60,7 @@ import "players"
 import "scenes/title"
 import "scenes/throw"
 import "scenes/match"
+import "scenes/baseball"
 import "scenes/names"
 import "scenes/options"
 import "core/save"
@@ -84,6 +85,7 @@ import "selftest/settle"
 import "selftest/crowded-raise"
 import "selftest/auto-raise"
 import "selftest/watch-skip"
+import "selftest/baseball"
 import "selftest/watch-cam"
 import "selftest/togo"
 import "selftest/throw-level"
@@ -368,7 +370,9 @@ else
 		local d = playdate.datastore.read(tw.savekeys.match)
 		if not tw.savetag.fits(d) or not tw.save.unpack(d) then return nil end
 		local t = d.game.teams
-		return string.upper(t.A.name .. " V " .. t.B.name) .. ", TURN " .. d.game.turn
+		local at = "TURN " .. d.game.turn
+		if d.game.variant then at = tw.baseballwords.saved(d.game) end
+		return string.upper(t.A.name .. " V " .. t.B.name) .. ", " .. at
 	end
 	function savedMatch()
 		local ok, line = pcall(savedLine)

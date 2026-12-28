@@ -4,6 +4,7 @@
 import "core/tw"
 import "device/savekeys"
 import "device/savetag"
+import "modes/baseball/mode"   -- before a save of one is unpacked
 
 local savedmatch = {}
 
@@ -12,17 +13,22 @@ local savedmatch = {}
 function savedmatch.resumeOptions(d)
 	local m, opts = tw.save.unpack(d)
 	local togoOn = not d.togoOff
+	-- a mode's match: the mode and its innings are read back from the game itself
+	local v = m.game.variant
+	local variant = v and v.id or nil
+	local innings = variant == "baseball" and tw.baseball.innings(m.game) or nil
 	local cpu = opts.vs and m.lineup and m.lineup[opts.vs] and m.lineup[opts.vs][1]
 	local resume = { vs = opts.vs, names = opts.names, teams = opts.teams, autoSettle = opts.autoSettle,
 		set = opts.set, wind = opts.wind, autoRaise = opts.autoRaise, resume = m, togo = togoOn,
-		togoPending = d.togo == true, completion = d.completion }
+		togoPending = d.togo == true, completion = d.completion,
+		variant = variant, innings = innings }
 	-- An interrupted result can still name the former Kid computer.
 	-- Change only the next game. The checkpoint keeps its original bytes.
 	local computer = cpu and cpu.level
 	if computer == "kid" then computer = "club" end
 	local rematch = { vs = opts.vs, names = opts.names, teams = opts.teams, autoSettle = opts.autoSettle,
 		set = opts.set, wind = opts.wind, surface = m.game.surface, opening = m.game.opening,
-		computer = computer, togo = togoOn }
+		computer = computer, togo = togoOn, variant = variant, innings = innings }
 	return resume, rematch
 end
 

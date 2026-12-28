@@ -7,7 +7,7 @@ test("savekeys: every key is the file name players' Playdates already have", fun
 	local want = {
 		players = "players", player = "player-", practice = "practice", drills = "drills",
 		howto = "howto", crank = "crank", match = "match", old = "-old", raise = "-raise",
-		matchopts = "matchopts", togo = "togo", watch = "watch", teams = "teams",
+		matchopts = "matchopts", game = "game", togo = "togo", watch = "watch", teams = "teams",
 		names = "names", level = "level", selftest = "selftest-", selftestMatch = "selftest-match",
 		soakMatch = "soak-match", soakReplay = "soak-replay", benchSave = "benchsave",
 		perfMatch = "perfbench-match",
@@ -18,7 +18,7 @@ test("savekeys: every key is the file name players' Playdates already have", fun
 		expect.eq(v, want[k], "savekeys." .. k)
 	end
 	for k in pairs(want) do expect.truthy(K[k], "savekeys." .. k .. " is there") end
-	expect.eq(n, 21)
+	expect.eq(n, 22)
 end)
 
 test("savekeys: no game file names a datastore key in a string of its own", function()

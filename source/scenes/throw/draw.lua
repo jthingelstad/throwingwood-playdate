@@ -402,6 +402,8 @@ function throw.drawFrame(s)
 		if hs.turned then hud.wind(s.windText, -s.windX, -s.windY) else hud.wind(s.windText, s.windX, s.windY) end
 	end
 	drawRail(s)
+	-- a game mode's own marks and scoreboard (scenes/baseball)
+	if s.over then s.over.draw(s, cam, aiming) end
 
 	-- s.covered: a card is over the pitch (the match's hand-off and winner
 	-- cards), so the plaques stay out of the way

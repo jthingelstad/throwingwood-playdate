@@ -607,7 +607,7 @@ end
 
 -- the refusal flag, one small image per reason
 local whyImg, whyKey = nil, nil
-local function whyFlag(label)
+local function whyFlag(label, y)
 	if whyKey ~= label then
 		whyKey = label
 		local f = ui.label()
@@ -620,7 +620,7 @@ local function whyFlag(label)
 		gfx.popContext()
 	end
 	local w = whyImg:getSize()
-	whyImg:draw(200 - w // 2, 192)
+	whyImg:draw(200 - w // 2, y or 192)
 end
 
 -- ---------- update and draw ----------
@@ -787,5 +787,8 @@ function settle.setAuto(s, on)
 	if s.auto.on == on then return end
 	s.auto.on, s.auto.changed = on, true
 end
+
+-- the placing view's pieces, for a mode's own (scenes/baseball)
+settle.parts = { rail = rail, hint = hint, buttonPlaque = buttonPlaque, whyLabel = whyLabel, whyFlag = whyFlag }
 
 tw.scenes.settle = settle
