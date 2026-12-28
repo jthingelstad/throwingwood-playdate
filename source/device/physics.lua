@@ -321,5 +321,5 @@ if names then
 	end
 else
 	function physics.sync() end
-	function physics.ready() end
+	function physics.ready(_, _) end
 end
