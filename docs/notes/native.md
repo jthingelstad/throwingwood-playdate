@@ -17,14 +17,21 @@ does not. Nothing about a throw changes: only how long a step takes.
 | all | 1863 | 17.94 | 2.33 | 2.78 |
 
 Slices are how the game plays a throw: 6.5 times faster than the Lua, with the same result in
-all four. In the performance check's throws, release to rest went from 4 to 13 s (build 29)
-to 2.2 to 2.9 s. The slowest frame of each throw got longer, from 64 to 85 ms to 100 to 130 ms.
-The likely cause is packing the world for the C, all on the throw's first flight frame: 29
-pieces of 112 fields, in Lua. Since then a piece is packed in one string, the same bytes in
-about 30% less time in the Simulator; not yet run on the device. `perfbench` now prints the
-packing's time and each throw's first five flight frames. It confirmed the cause: the first
-flight frame was the longest in all five throws, and packing took 52 to 72 ms of it. No budget,
-frame period or physics switch has been changed yet to spend the time saved.
+all four. In the performance check's throws, release to rest went from 3.9 to 12.7 s in Lua
+(d928a00, `PHYSICS=lua`) to 2.2 to 2.9 s in C (aa4c103). The slowest frame of each throw got
+longer, from 62 to 82 ms to 100 to 130 ms. The cause was packing the world for the C, all on
+the throw's first flight frame: 29 pieces of 112 fields, in Lua. Packing a piece in one string
+took about 11 ms off (b58f207: 90 to 119 ms); `perfbench` then showed the first flight frame as
+the longest in all five throws, with packing 52 to 72 ms of it.
+
+Three whole matches on the C (`tw.soak`, 285 throws, 21 minutes) had no error, 39 good save
+checks and flat memory (2,464 KB after each match). 156 frames took over 200 ms: 16 of the 18
+slowest were the end of a throw, whose landing, ruling and save now take a frame each
+([match.md](match.md) "The end of a throw"), and two the step from rest to the next aim.
+
+The time saved is not spent on a smoother half circle: at a `swingPeriod` of 50 or 40 ms the
+throws got longer ([presentation.md](presentation.md)). No budget, frame period or physics
+switch has been changed.
 
 ## Ready before the throw
 

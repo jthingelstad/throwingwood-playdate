@@ -151,6 +151,8 @@ throw.tune = {
 	-- layer needs a still camera), so fewer frames leave the physics its time.
 	-- On the device a hit took 6.7 s release to rest at 40 ms, 4.7 at 60, 4.2
 	-- with no half circle (2026-11-14); in slow motion 60 ms still reads smooth.
+	-- With the physics in C a busy hit still takes 2 to 4 times as long at 40 ms
+	-- (2026-12-28, docs/notes/presentation.md).
 	swingPeriod = 0.060,
 	-- A flight frame whose picture holds (the physics starved and no new frame recorded,
 	-- so the time shown did not move) is not drawn: the screen keeps the last picture and
