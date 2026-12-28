@@ -33,7 +33,7 @@ SIM_TIMEOUT := 300
 SCENARIOS := $(filter-out runner _%,$(basename $(notdir $(wildcard source/selftest/*.lua))))
 SOURCES   := $(shell find source -type f)
 
-.PHONY: lint lint-tools lint-sdk sync-notation vendor-sync vendor-check vendor-check-tag build test test-lua test-node games realgames physfuzz mjref selftest selftest-check scenarios bench clean release
+.PHONY: FORCE lint lint-tools lint-sdk sync-notation vendor-sync vendor-check vendor-check-tag build test test-lua test-node games realgames physfuzz mjref selftest selftest-check scenarios bench clean release
 
 build: $(PDX)
 
@@ -77,7 +77,14 @@ $(NATIVE)/pdex.elf: native/kubbc.c $(NATIVE)/phys_gen.h Makefile
 	  -T"$(CAPI)/buildsupport/link_map.ld" -Wl,--gc-sections,--no-warn-mismatch,--no-warn-rwx-segments,--emit-relocs \
 	  -o $@ $(CSOURCES) -lm
 
-$(PDX): $(SOURCES) $(BINARIES)
+# what goes into the pdx beside the source: rewritten only when it changes (PHYSICS=lua, or the
+# Arm compiler installed since), so the pdx is packed again then and not on every make
+BUILDCFG := build/physics.txt
+$(BUILDCFG): FORCE
+	@mkdir -p build; echo '$(BINARIES)' | cmp -s - $@ || echo '$(BINARIES)' > $@
+FORCE:
+
+$(PDX): $(SOURCES) $(BINARIES) $(BUILDCFG)
 	@rm -rf build/source "$(PDX)" && mkdir -p build && cp -R source build/source
 	$(if $(BINARIES),@cp $(BINARIES) build/source/)
 	"$(PDC)" -sdkpath "$(SDK)" -q build/source $(PDX)
