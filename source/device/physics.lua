@@ -20,7 +20,7 @@ local physics = {
 	packing = 0,                -- s the last throw's world took to pack and hand over
 	carried = 0, refused = 0,   -- throws, for the benchmark and the self-test
 	checking = false,           -- hold each piece packed ahead against a fresh one (self-tests)
-	ahead = 0,                  -- pieces of the last world that came packed ahead
+	ahead = 0, partsAhead = 0,  -- pieces and fixed parts of the last world that came packed ahead
 }
 tw.physics = physics
 
@@ -109,6 +109,32 @@ if names then
 		r[i] = packedBody(w.bodies[i])
 	end
 
+	local function surfaceBytes(w)
+		local s = w.surface
+		return packed("surface", s) .. int(s.texture and 1 or 0) .. (s.texture and packed("texture", s.texture) or "")
+			.. int(s.field and 1 or 0) .. (s.field and packed("texture", s.field) or "")
+			.. int(w.law and 1 or 0) .. (w.law and packed("law", w.law) or "")
+	end
+
+	-- The part of a world that is the same for every throw on its surface, ahead of time
+	-- too: the three tune tables and the surface, a part a call (1 to physics.PARTS).
+	local TUNES <const> = { "worldTune", "bodyTune", "collideTune" }
+	physics.PARTS = 4
+	function physics.readyPart(w, i)
+		local r = w.readyParts
+		if not r then r = {}; w.readyParts = r end
+		if i == 4 then r[4] = surfaceBytes(w)
+		else r[i] = packed(TUNES[i], (i == 1 and tw.world or i == 2 and tw.body or tw.collide).tune) end
+	end
+
+	-- a part of the world: as it was packed ahead, or packed now
+	local function part(ready, i, make, a, b)
+		local bytes = ready and ready[i]
+		if not bytes then return make(a, b) end
+		if physics.checking and bytes ~= make(a, b) then error("part " .. i .. " of the world changed after it was packed ahead") end
+		return bytes
+	end
+
 	-- the world that is in the C now, the playback it records and the step it is at
 	local held, heldPb, heldSteps = nil, nil, 0
 
@@ -116,18 +142,16 @@ if names then
 	local function take(w, wt, bt, ct, lone, pb)
 		held, heldPb = nil, nil
 		if w.special or w.patches or w.onContact or w.onGround or w.blast then return false end
-		local s = w.surface
-		local out = { int(lone and 1 or 0), packed("world", w), packed("worldTune", wt), packed("bodyTune", bt),
-			packed("collideTune", ct), packed("surface", s) }
+		-- (what was packed ahead is good for the world's first step only)
+		local first = w.steps == 0
+		local ready, parts = first and w.readyBytes or nil, first and w.readyParts or nil
+		w.readyBytes, w.readyParts = nil, nil
+		local out = { int(lone and 1 or 0), packed("world", w), part(parts, 1, packed, "worldTune", wt),
+			part(parts, 2, packed, "bodyTune", bt), part(parts, 3, packed, "collideTune", ct),
+			part(parts, 4, surfaceBytes, w) }
 		local n = #out
 		local function add(x) n = n + 1; out[n] = x end
-		add(int(s.texture and 1 or 0)); if s.texture then add(packed("texture", s.texture)) end
-		add(int(s.field and 1 or 0)); if s.field then add(packed("texture", s.field)) end
-		add(int(w.law and 1 or 0)); if w.law then add(packed("law", w.law)) end
-		-- (what was packed ahead is good for the world's first step only)
-		local ready = w.steps == 0 and w.readyBytes or nil
-		w.readyBytes = nil
-		physics.ahead = ready and #ready or 0
+		physics.ahead, physics.partsAhead = ready and #ready or 0, parts and #parts or 0
 		for i = 1, w.n do
 			local b = w.bodies[i]
 			if b.ring or b.crown then return false end
@@ -322,4 +346,6 @@ if names then
 else
 	function physics.sync() end
 	function physics.ready(_, _) end
+	function physics.readyPart(_, _) end
+	physics.PARTS = 0
 end

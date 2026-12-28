@@ -236,6 +236,10 @@ function soak.update(st)
 				what = what .. " -> " .. ((st.p1 == "play") and tostring(st.m1) or tostring(st.p1))
 			end
 			if st.step then what = what .. ", " .. st.step end
+			-- a scripted match raises a turn's kubbs in one frame; a played one shows each
+			-- (scenes/settle), so a player never waits for this
+			local settled = st.m0 == "rest" and st.m1 == "aim" and st.ms.m.settled
+			if settled then what = what .. ", scripted raise of " .. settled.raised end
 			noteFrame(st, dt, string.format("%s (update %.0f, phys %.0f in %.0f steps, draw %.0f; awake %.0f of %.0f; mem %+.0f KB)",
 				what, f.update, f.phys, f.steps, f.draw, f.awake, f.bodies, f.mem))
 		end

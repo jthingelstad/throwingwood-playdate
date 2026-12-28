@@ -26,6 +26,7 @@ local function readyThrow(physics)
 	end
 	local n = s.pb and s.pb.w.n or 0
 	if tw.readyworld.used ~= used + 1 then error("the world made ready was not used", 0) end
+	if physics.partsAhead ~= physics.PARTS then error("the fixed parts were not packed ahead", 0) end
 	if physics.ahead ~= n - 1 then error(physics.ahead .. " pieces packed ahead of " .. n - 1, 0) end
 	return string.format("; ready: %d pieces in %d frames", physics.ahead, frames)
 end
