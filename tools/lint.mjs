@@ -11,7 +11,7 @@
 // lua-language-server does the first three, on types tools/types.lua makes from the loaded
 // game; the rest is worked out here. What it cannot know (a value that may be nil, the fields of a
 // game's own tables) it does not report, so a finding is worth reading. Where a line means it,
-// `---@diagnostic disable-line: undefined-field` says so. source/core and source/engine are
+// `---@diagnostic disable-line: undefined-field` says so. source/core, source/engine and source/modes are
 // kubb-engine's, whose own `make lint` checks them: here they are only read.
 //
 //   node tools/lint.mjs                 fail on any of these
@@ -34,7 +34,7 @@ const LUA = process.env.LUA || 'lua5.4';
 const LUA_LS = process.env.LUA_LS || 'lua-language-server';
 const PLANTED = 'tests/fixtures/lint/planted.lua';
 const SDK_NAMES = 'tools/sdk-names.json';
-const isVendored = (f) => /^source\/(core|engine)\//.test(f);
+const isVendored = (f) => /^source\/(core|engine|modes)\//.test(f);
 const isGame = (f) => f.startsWith('source/') && !isVendored(f);
 
 // Lua source with every comment and every string's text blanked, line breaks kept.

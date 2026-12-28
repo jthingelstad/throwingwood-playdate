@@ -98,7 +98,7 @@ test: vendor-check test-lua test-node
 TAG ?=
 vendor-sync:
 	"$(NODE)" tools/vendor-engine.mjs sync $(TAG)
-	git --no-pager diff --stat -- source/core native/engine engine-core.json
+	git --no-pager diff --stat -- source/core source/modes native/engine engine-core.json
 
 vendor-check:
 	"$(NODE)" tools/vendor-engine.mjs check

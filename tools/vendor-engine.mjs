@@ -2,8 +2,9 @@
 // release, copied byte for byte, and source/engine/version.lua is the engine's
 // version.lua at the same tag (tw.engine.version: the version the title shows
 // beside the game's, device/version). native/engine is the engine's physics in C at that
-// tag, the headers a client compiles (docs/notes/native.md). Never edit any of them: fix
-// behaviour in the engine, tag a release there, then sync here.
+// tag, the headers a client compiles (docs/notes/native.md). source/modes/<id> is the
+// engine's modes/<id> for each game mode the Playdate plays (MODES below), and no other.
+// Never edit any of them: fix behaviour in the engine, tag a release there, then sync here.
 //
 //   node tools/vendor-engine.mjs sync [vX.Y.Z]   copy core/ and version.lua at the tag
 //                                                (default: the tag in engine-core.json)
@@ -39,6 +40,12 @@ const versionDest = path.join(root, 'source', 'engine', VERSION_FILE);
 // the engine's physics in C: these headers, made from core/ (kubb-engine's tools/native)
 const NATIVE = ['phys_base.h', 'phys_gen.h', 'phys_hand.h', 'phys_view.h'].map((f) => `native/${f}`);
 const nativeDest = path.join(root, 'native', 'engine');
+// the game modes the Playdate plays: the engine's modes/<id>/, each whole. A mode's folder
+// imports only the core and itself, so the engine's modes/list.lua (every mode) stays there.
+const MODES = ['baseball'];
+const MODE_PREFIX = 'modes/';
+const isMode = (f) => MODES.some((id) => f.startsWith(`${MODE_PREFIX}${id}/`));
+const modesDest = path.join(root, 'source', 'modes');
 
 const sha = (buf) => createHash('sha256').update(buf).digest('hex');
 const fail = (msg) => {
@@ -67,7 +74,7 @@ function readTag(dir, tag) {
     fail(`kubb-engine at ${dir} has no tag ${tag} (git fetch --tags there)`);
   }
   const engine = JSON.parse(git(dir, ['show', `${commit}:engine.json`], { encoding: 'utf8' }));
-  const names = git(dir, ['ls-tree', '-r', '--name-only', commit, '--', 'core'], { encoding: 'utf8' })
+  const names = git(dir, ['ls-tree', '-r', '--name-only', commit, '--', 'core', ...MODES.map((id) => MODE_PREFIX + id)], { encoding: 'utf8' })
     .split('\n')
     .filter(Boolean)
     .sort()
@@ -87,7 +94,7 @@ function readTag(dir, tag) {
 const engineCore = (engine) =>
   Object.fromEntries(
     Object.entries({ ...engine.files, ...engine.native })
-      .filter(([f]) => f.startsWith(PREFIX) || f === VERSION_FILE || NATIVE.includes(f))
+      .filter(([f]) => f.startsWith(PREFIX) || isMode(f) || f === VERSION_FILE || NATIVE.includes(f))
       .sort(([a], [b]) => (a < b ? -1 : 1)),
   );
 
@@ -111,6 +118,10 @@ function vendored() {
   }
   for (const f of fs.existsSync(nativeDest) ? fs.readdirSync(nativeDest).sort() : [])
     out[`native/${f}`] = sha(fs.readFileSync(path.join(nativeDest, f)));
+  for (const f of fs.existsSync(modesDest) ? fs.readdirSync(modesDest, { recursive: true }).sort() : []) {
+    const p = path.join(modesDest, f);
+    if (fs.statSync(p).isFile()) out[MODE_PREFIX + f.split(path.sep).join('/')] = sha(fs.readFileSync(p));
+  }
   if (fs.existsSync(versionDest)) out[VERSION_FILE] = sha(fs.readFileSync(versionDest));
   return out;
 }
@@ -131,33 +142,41 @@ if (mode === 'sync') {
   const bad = compare(hashes, engineCore(engine), `${tag}'s core/`, `${tag}'s engine.json`);
   if (Object.keys(hashes).some((f) => f.startsWith(PREFIX) && f.slice(PREFIX.length).includes('/')))
     bad.push(`${tag}'s core/ has a subfolder; this script copies a flat core/`);
+  for (const id of MODES)
+    if (!files[`${MODE_PREFIX}${id}/mode.lua`]) bad.push(`${tag} has no ${MODE_PREFIX}${id}/mode.lua`);
   if (bad.length) fail(`refusing ${tag}:\n  ` + bad.join('\n  '));
   fs.rmSync(dest, { recursive: true, force: true });
   fs.mkdirSync(dest, { recursive: true });
   fs.rmSync(nativeDest, { recursive: true, force: true });
   fs.mkdirSync(nativeDest, { recursive: true });
-  for (const [f, b] of Object.entries(files))
-    fs.writeFileSync(f.startsWith(PREFIX) ? path.join(dest, f.slice(PREFIX.length)) : path.join(nativeDest, path.basename(f)), b);
+  fs.rmSync(modesDest, { recursive: true, force: true });
+  for (const [f, b] of Object.entries(files)) {
+    let to = path.join(nativeDest, path.basename(f));
+    if (f.startsWith(PREFIX)) to = path.join(dest, f.slice(PREFIX.length));
+    else if (isMode(f)) to = path.join(modesDest, f.slice(MODE_PREFIX.length));
+    fs.mkdirSync(path.dirname(to), { recursive: true });
+    fs.writeFileSync(to, b);
+  }
   fs.mkdirSync(path.dirname(versionDest), { recursive: true });
   fs.writeFileSync(versionDest, version);
   const manifest = {
-    source: 'jthingelstad/kubb-engine core/ and native/',
+    source: 'jthingelstad/kubb-engine core/, native/ and modes/',
     tag,
     version: engine.version,
     commit,
     files: hashes,
   };
   fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
-  console.log(`vendored kubb-engine ${tag} (${commit.slice(0, 7)}): ${Object.keys(files).length} files in source/core and native/engine, and source/engine/${VERSION_FILE}`);
+  console.log(`vendored kubb-engine ${tag} (${commit.slice(0, 7)}): ${Object.keys(files).length} files in source/core, source/modes and native/engine, and source/engine/${VERSION_FILE}`);
 } else if (mode === 'check') {
   const m = readManifest();
   const bad = compare(vendored(), m.files || {}, 'the vendored copy', 'engine-core.json');
-  if (bad.length) fail('source/core, source/engine or native/engine does not match engine-core.json (never edit them; make vendor-sync):\n  ' + bad.join('\n  '));
+  if (bad.length) fail('source/core, source/modes, source/engine or native/engine does not match engine-core.json (never edit them; make vendor-sync):\n  ' + bad.join('\n  '));
   const dir = engineDir();
   if (!dir && process.argv.includes('--tag'))
     fail(`check --tag: no kubb-engine checkout to read ${m.tag} from (set KUBB_ENGINE)`);
   if (!dir) {
-    console.log(`source/core, source/engine and native/engine match engine-core.json (kubb-engine ${m.tag}, ${Object.keys(m.files).length} files); no kubb-engine checkout, so not checked against the tag`);
+    console.log(`source/core, source/modes, source/engine and native/engine match engine-core.json (kubb-engine ${m.tag}, ${Object.keys(m.files).length} files); no kubb-engine checkout, so not checked against the tag`);
   } else {
     const { commit, engine, files, version } = readTag(dir, m.tag);
     const more = compare(m.files, engineCore(engine), 'engine-core.json', `${m.tag}'s engine.json`);
@@ -168,7 +187,7 @@ if (mode === 'sync') {
     if (commit !== m.commit) more.push(`${m.tag} is ${commit.slice(0, 7)} in kubb-engine, engine-core.json says ${m.commit.slice(0, 7)}`);
     if (engine.version !== m.version) more.push(`${m.tag}'s engine.json says version ${engine.version}, engine-core.json ${m.version}`);
     if (more.length) fail('engine-core.json does not match kubb-engine:\n  ' + more.join('\n  '));
-    console.log(`source/core, source/engine and native/engine match kubb-engine ${m.tag} (${m.commit.slice(0, 7)}, ${Object.keys(m.files).length} files)`);
+    console.log(`source/core, source/modes, source/engine and native/engine match kubb-engine ${m.tag} (${m.commit.slice(0, 7)}, ${Object.keys(m.files).length} files)`);
   }
 } else {
   console.error('usage: node tools/vendor-engine.mjs sync [vX.Y.Z] | check');
