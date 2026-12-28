@@ -62,6 +62,8 @@ function selftest.start(name, out, film)
 	-- so they are off unless the scenario asks for them (nerves = true).
 	local throwScene = tw.scenes and tw.scenes.throw
 	if throwScene then throwScene.nerves = ctx.scenario.nerves == true end
+	-- every piece packed ahead of a throw is held against a fresh one (device/physics)
+	if tw.physics then tw.physics.checking = true end
 end
 
 function selftest.update()

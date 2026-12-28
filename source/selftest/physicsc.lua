@@ -1,12 +1,34 @@
 -- Scenario "physicsc": the world's step in C against the engine's own Lua, in the game as
 -- built (physicscheck). Each throw is run whole, in slices as a scene does with every
 -- live value checked, with the C turned off part of the way, and by
--- world.run; and the Lua's own throw with perfbench's pauses in it.
+-- world.run; and the Lua's own throw with perfbench's pauses in it. Then a throw in the
+-- scene, its world made ready while aiming (device/readyworld): the C must take every
+-- resting piece as it was packed then, each held against a fresh one.
 import "core/tw"
 import "device/physics"
 import "physicscheck"
 import "scenes/title"
+import "scenes/throw"
+import "core/bench"
 import "input"
+
+local function readyThrow(physics)
+	local throw = tw.scenes.throw
+	local s = throw.new(tw.input.scripted({}))
+	local setup = tw.bench.matchSetup("baton")
+	throw.prepare(s, setup)
+	local frames, used = 0, tw.readyworld.used
+	while throw.getReady(s) do frames = frames + 1 end
+	throw.autoLaunch(s, tw.autothrow.choose(setup, tw.autothrow.rng(5)))
+	for _ = 1, 200 do
+		if s.pb and s.pb.steps > 0 then break end
+		throw.update(s)
+	end
+	local n = s.pb and s.pb.w.n or 0
+	if tw.readyworld.used ~= used + 1 then error("the world made ready was not used", 0) end
+	if physics.ahead ~= n - 1 then error(physics.ahead .. " pieces packed ahead of " .. n - 1, 0) end
+	return string.format("; ready: %d pieces in %d frames", physics.ahead, frames)
+end
 
 tw.selftest.scenarios.physicsc = {
 	step = function(ctx)
@@ -48,7 +70,7 @@ tw.selftest.scenarios.physicsc = {
 		title.draw(title.new(tw.input.scripted({})))
 		ctx:capture()
 		ctx.note = string.format("throws=%d steps=%d lua=%.0fus c=%.0fus a step", ctx.at, ctx.steps,
-			ctx.lua * 1000 / ctx.steps, ctx.c * 1000 / ctx.steps)
+			ctx.lua * 1000 / ctx.steps, ctx.c * 1000 / ctx.steps) .. readyThrow(physics)
 		return true
 	end,
 }

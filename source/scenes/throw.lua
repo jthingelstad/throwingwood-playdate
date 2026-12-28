@@ -40,6 +40,7 @@ import "core/burstpick"
 import "recorder"
 import "framelog"
 import "device/frametel"
+import "device/readyworld"
 import "device/crank"
 import "device/timedcrank"
 import "device/batonhand"
@@ -294,6 +295,7 @@ function throw.standUp(s)
 	for i = #s.layout + 1, #items do items[i] = nil end
 	s.nitems = #s.layout
 	s.practiceBaton = 0
+	throw.notReady(s)
 end
 
 -- Use the match's pieces (core/outcome pieces: id, kind, x, y, qw..qz,
@@ -327,6 +329,7 @@ function throw.setPieces(s, pieces, debris)
 	for i = n + 1, #items do items[i] = nil end
 	s.nitems = n
 	s.projItem = nil
+	throw.notReady(s)
 end
 
 -- Live targets for the aim camera's framing rule: the standing kubbs in the
@@ -1096,6 +1099,8 @@ function throw.update(s)
 			s.scripted = false
 			launch(s, s.swing.result)
 			showAt(s, 0)
+		else
+			throw.getReady(s)
 		end
 	elseif s.mode == "cpuswing" then
 		cpuSwing(s, s.watching and dt * (s.speed or 1) or dt)

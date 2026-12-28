@@ -9,6 +9,7 @@ import "core/tw"
 
 local camera, flight = tw.camera, tw.flight
 local phys, playback, frametel, plan = tw.world, tw.playback, tw.frametel, tw.plan
+local readyworld = tw.readyworld
 local render, hud = tw.render.world, tw.render.hud
 local burstpick = tw.burstpick
 local batonhand = tw.batonhand
@@ -40,6 +41,25 @@ local function knocks(s)
 	end
 	s.knockT = t1
 end
+
+-- One piece of the next throw's world, a frame of the aim at a time. Returns whether there
+-- is more to do. Without the C there is nothing to pack, and the release makes the world.
+function throw.getReady(s)
+	if s.readyDone or not tw.physics.there then return false end
+	-- practice picks its next baton up off the pitch before the throw (fire)
+	local skip = nil
+	if s.auto and s.projectile ~= "kubb" then
+		local k = s.practiceBaton % 6 + 1
+		skip = k == 1 and "baton" or ("baton" .. k)
+	end
+	local more
+	s.ready, more = readyworld.step(s.ready, s.surface, s.windX, s.windY, s.items, s.nitems, skip)
+	s.readyDone = not more
+	return more
+end
+
+-- The pitch has changed: start over.
+function throw.notReady(s) s.ready, s.readyDone = nil, false end
 
 -- Launch a throw: L is a launch (plan.launch's fields: speed, loft, swivel,
 -- tilt, tumble, legal; a drill's noseDown, rollLand, spin, wobble, scatter)
@@ -88,13 +108,9 @@ local function fire(s, L, how, sol)
 		end
 	end
 	-- the physics world: every piece where it lies now, then the thrown one
-	local pieces = {}
-	for i = 1, s.nitems do
-		local it = s.items[i]
-		pieces[i] = { id = it.id, kind = it.kind, x = it.x, y = it.y, z = it.z,
-			qw = it.qw, qx = it.qx, qy = it.qy, qz = it.qz, toppled = it.toppled }
-	end
-	local w = phys.new { surface = s.surface, pieces = pieces, windX = s.windX, windY = s.windY }
+	-- (made ready while aiming: throw.getReady)
+	local w = readyworld.take(s.ready, s.surface, s.windX, s.windY, s.items, s.nitems)
+	s.ready, s.readyDone = nil, false
 	for i = 1, s.nitems do s.bodyIndex[i] = w.byId[s.items[i].id].index end
 	local b
 	if kubb then

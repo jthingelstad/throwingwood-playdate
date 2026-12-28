@@ -22,8 +22,21 @@ to 2.2 to 2.9 s. The slowest frame of each throw got longer, from 64 to 85 ms to
 The likely cause is packing the world for the C, all on the throw's first flight frame: 29
 pieces of 112 fields, in Lua. Since then a piece is packed in one string, the same bytes in
 about 30% less time in the Simulator; not yet run on the device. `perfbench` now prints the
-packing's time and each throw's first five flight frames. No budget, frame period or
-physics switch has been changed yet to spend the time saved.
+packing's time and each throw's first five flight frames. It confirmed the cause: the first
+flight frame was the longest in all five throws, and packing took 52 to 72 ms of it. No budget,
+frame period or physics switch has been changed yet to spend the time saved.
+
+## Ready before the throw
+
+`source/device/readyworld.lua` makes the next throw's world while the player (or the
+Playdate) aims: one piece built and packed a frame, from `throw.getReady`. The release takes
+that world, adds what the aim had no time for and launches, so the first flight frame packs
+the thrown piece alone. Only what cannot change is packed early: a piece at rest, before the
+world's first step. A new pitch (`throw.setPieces`, `throw.standUp`) starts over, and at the
+release every piece is compared with the pitch, with the surface and the wind; if one
+differs the world is made afresh, as before. In every self-test each piece packed early is
+compared byte for byte with a fresh one (`physics.checking`). Not yet timed on the device:
+`perfbench` prints the packing left in the throw and the longest piece in the aim.
 
 ## The parts
 

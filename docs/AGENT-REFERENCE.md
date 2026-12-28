@@ -66,7 +66,7 @@ nothing else without asking. On Linux (the cloud environment) the Makefile uses
 
 ## The core is vendored: the Playdate's own modules
 
-- Playdate-only pure modules live in `source/device/` (`version`, `crank`, `frametel`,
+- Playdate-only pure modules live in `source/device/` (`version`, `readyworld`, `crank`, `frametel`,
   `microbench`, `namepick`, `enginetune`, `batonhand`, `corepieces`, `savetag`, `timedcrank`,
   `errlog`, `savekeys`, `lineorder`, `arcpoint`, `feedback`, `raisebudget`, `physics`), tested on the desktop like the core and kept
   free of `playdate.*`.
