@@ -19,6 +19,8 @@ local physics = {
 	there = false,
 	packing = 0,                -- s the last throw's world took to pack and hand over
 	carried = 0, refused = 0,   -- throws, for the benchmark and the self-test
+	checking = false,           -- hold each piece packed ahead against a fresh one (self-tests)
+	ahead = 0,                  -- pieces of the last world that came packed ahead
 }
 tw.physics = physics
 
@@ -99,6 +101,14 @@ if names then
 	end
 	local function int(v) return pack("<i4", v) end
 
+	-- Pack body i of a world not yet thrown in, ahead of its first step (device/readyworld).
+	-- Only a piece at rest: the thrown one is not there yet.
+	function physics.ready(w, i)
+		local r = w.readyBytes
+		if not r then r = {}; w.readyBytes = r end
+		r[i] = packedBody(w.bodies[i])
+	end
+
 	-- the world that is in the C now, the playback it records and the step it is at
 	local held, heldPb, heldSteps = nil, nil, 0
 
@@ -114,10 +124,18 @@ if names then
 		add(int(s.texture and 1 or 0)); if s.texture then add(packed("texture", s.texture)) end
 		add(int(s.field and 1 or 0)); if s.field then add(packed("texture", s.field)) end
 		add(int(w.law and 1 or 0)); if w.law then add(packed("law", w.law)) end
+		-- (what was packed ahead is good for the world's first step only)
+		local ready = w.steps == 0 and w.readyBytes or nil
+		w.readyBytes = nil
+		physics.ahead = ready and #ready or 0
 		for i = 1, w.n do
 			local b = w.bodies[i]
 			if b.ring or b.crown then return false end
-			add(packedBody(b))
+			local bytes = ready and ready[i]
+			if bytes and physics.checking and bytes ~= packedBody(b) then
+				error("piece " .. tostring(b.id) .. " changed after it was packed ahead")
+			end
+			add(bytes or packedBody(b))
 		end
 		add(pack("<i4i4i4i4i4", w.projectile and w.projectile.index or 0, w.lone and w.lone.index or 0,
 			w.firstContact and 1 or 0, w.firstHit and 1 or 0, pb and 1 or 0))
@@ -303,4 +321,5 @@ if names then
 	end
 else
 	function physics.sync() end
+	function physics.ready() end
 end

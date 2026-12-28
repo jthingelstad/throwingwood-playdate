@@ -225,6 +225,15 @@ local function runThrow(y, case)
 		throw.prepare(s, case.setup())
 		local a = case.action(s)
 		for _ = 1, 3 do throw.draw(s); y() end
+		-- the aim's part: the world made ready a piece a frame, and the longest piece
+		local aimMax = 0
+		repeat
+			local a0 = clock()
+			local more = throw.getReady(s)
+			aimMax = math.max(aimMax, clock() - a0)
+			y()
+		until not more
+		r.aimMax = aimMax * 1000
 		collectgarbage("collect")
 		local m0, mMax = kb(), kb()
 		s.input:advance()
@@ -323,8 +332,8 @@ local function throwLines(y)
 				fmtSpread(col("mem"), "%.0f"), fmtSpread(col("memMax"), "%.0f"))
 			local five = {}
 			for i = 1, 5 do five[i] = string.format("%.1f + %.1f", median(col("first" .. 2 * i - 1)), median(col("first" .. 2 * i))) end
-			lines[#lines + 1] = string.format("  %-10s first live frames, update + draw ms: %s; the longest is live frame %s; packing the world for the C %s ms",
-				"", table.concat(five, ", "), fmtSpread(col("slowest"), "%d"), fmtSpread(col("packing"), "%.1f"))
+			lines[#lines + 1] = string.format("  %-10s first live frames, update + draw ms: %s; the longest is live frame %s; packing the world for the C %s ms; made ready while aiming, longest piece %s ms",
+				"", table.concat(five, ", "), fmtSpread(col("slowest"), "%d"), fmtSpread(col("packing"), "%.1f"), fmtSpread(col("aimMax"), "%.1f"))
 		end
 	end
 	return lines

@@ -1075,6 +1075,7 @@ function scene.update(s)
 			ts.watching = true
 			throw.showAim(ts, s.cpuAim)
 		end
+		throw.getReady(ts)
 		s.cpuWait = s.cpuWait + ts.input:dt() * s.watch.speed
 		if s.watch.skipping or s.cpuWait >= (s.opts.cpuThink or scene.tune.cpuThink) then
 			s.cpuWait = 0
