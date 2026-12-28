@@ -41,6 +41,9 @@ import "core/tw"
 -- source/pdxinfo as the SDK read it: device/version takes the game's version and build
 -- from it (the one source), before anything imports device/version.
 tw.pdxinfo = playdate.metadata
+-- the world's step in C, before anything of the engine's: core/world looks for it once
+import "device/physics"
+tw.physics.clock = playdate.getElapsedTime
 import "device/savekeys"
 -- core/scenes (engine 0.14) stores itself as tw.scenes, the name this game's screens
 -- register under (tw.scenes.title, tw.scenes.throw, ...). Imported before any of them,
@@ -88,6 +91,7 @@ import "selftest/settle-resign"
 import "selftest/settle-crank"
 import "selftest/seat"
 import "selftest/corepieces"
+import "selftest/physicsc"
 import "selftest/names"
 import "selftest/names-fit"
 import "selftest/options"

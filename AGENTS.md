@@ -46,6 +46,7 @@ source; it refuses a build number not above the last release tag's) and every ot
 target: docs/AGENT-REFERENCE.md "Commands".
 
 Tools are called by full path: SDK at `~/Developer/PlaydateSDK` (no `PLAYDATE_SDK_PATH`),
+the Arm compiler at `~/Developer/arm-gnu-toolchain` (the device's C; Arm's own arm64 build),
 `/opt/homebrew/opt/lua@5.4/bin/lua5.4` (keg-only), `/opt/homebrew/bin/node`. Install
 nothing else without asking. On Linux (the cloud environment) the Makefile uses
 `$PLAYDATE_SDK_PATH` or `/opt/playdate-sdk`, `lua5.4` and `node` from PATH.
@@ -58,15 +59,19 @@ one global `tw` and return nothing (docs/AGENT-REFERENCE.md "Modules and `import
 - `source/core/` is the Kubb Engine's `core/` (`jthingelstad/kubb-engine`) at the release
   tag in `engine-core.json`, byte for byte, and `source/engine/version.lua` is the engine's
   `version.lua` at the same tag (`tw.engine.version`, the version the title shows). Today:
-  v4.3.4. Never edit `source/core` or `source/engine`. Fix behaviour in
+  v4.3.4. `native/engine/` is the engine's physics in C at that tag. Never edit any of the three. Fix behaviour in
   kubb-engine, release it there as a tag, then `make vendor-sync TAG=vX.Y.Z` here (it
   reads the tag from the checkout `../kubb-engine` or `$KUBB_ENGINE` through git, never
   its working tree, and refuses files that disagree with the tag's `engine.json`). Never
   write in the kubb-engine checkout from here.
-- `make vendor-check` (in `make test` and CI) fails when `source/core` or
+- `make vendor-check` (in `make test` and CI) fails when `source/core`, `native/engine` or
   `source/engine/version.lua` differs from `engine-core.json`; with an engine checkout present it also checks `engine-core.json`
   and the vendored bytes against the tag. CI fetches the tag from the public kubb-engine
   repository and runs that full check (`make vendor-check-tag`).
+- The step runs in C when the build has it, with the Lua as the fallback and the reference:
+  `native/kubbc.c` and `source/device/physics.lua` (docs/notes/native.md; the self-test
+  `physicsc` holds one against the other). `device/physics` is imported before anything of
+  the engine's.
 - The core's rules (pure Lua, no `playdate.*`, no tables per physics step, tolerances not
   bit-exact) and its notes, tests and tools are in kubb-engine's `AGENTS.md`.
 - Playdate-only pure modules live in `source/device/`, tested on the desktop like the core

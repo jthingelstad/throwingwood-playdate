@@ -21,6 +21,8 @@
 --            time (mean, sd, max), the scene's update and draw per frame
 --            (mean, max), starved frames, physics steps and ms per step, and
 --            the most memory seen. Then over the repeats: median, min, max.
+--   physics  first: the world's step in the engine's Lua and in C (native/kubbc.c), the same
+--            four throws, in ms a step, and whether they agreed to the last digit.
 --   aim      30 frames of the aim view with the circle moving every frame (the
 --            plan solved again each frame) onto a kubb 1 m away and one 6 m
 --            away: frame update and draw (mean, max).
@@ -70,6 +72,7 @@ import "CoreLibs/graphics"
 import "core/tw"
 import "device/savekeys"
 import "core/bench"
+import "physicscheck"
 import "core/match"
 import "core/save"
 import "core/autothrow"
@@ -828,7 +831,40 @@ end
 -- next one starts; one still yielding past perf.tune.sectionCapS writes "<name>: stopped
 -- ..." and is left; so a run ends with "perfbench done" unless one call never returns
 -- (the Playdate's Lua has no debug.sethook to stop it: perf-mark.txt then names the call).
+-- The step in C against the engine's Lua (physicscheck, docs/notes/native.md): the same
+-- throws both ways, ms a step, and whether every number agreed on this machine. `slices` is
+-- as the scene runs it, the strings to and from the C included.
+local function physicsLines(y)
+	local physics, check = tw.physics, tw.physicscheck
+	if not physics.there then return { "physics in C: not in this build (the engine's Lua runs)" } end
+	local lines = { "physics, ms a step (Lua, then C: whole, in slices):" }
+	local total = { lua = 0, whole = 0, slices = 0, steps = 0 }
+	for i = 1, 4 do
+		local pbs, ms = {}, {}
+		for _, how in ipairs({ "lua", "whole", "slices" }) do
+			mark("physics: throw " .. i .. " " .. how)
+			y()
+			local t0 = msNow()
+			pbs[how] = check.play(i, i % 2 == 0, how, true)
+			ms[how] = msNow() - t0
+			total[how] = total[how] + ms[how]
+		end
+		local steps = pbs.lua.w.steps
+		total.steps = total.steps + steps
+		local d = check.same(pbs.lua, pbs.whole) or check.same(pbs.lua, pbs.slices)
+		lines[#lines + 1] = string.format("  throw %d  %d steps: %.2f, %.2f, %.2f  %s", i, steps, ms.lua / steps,
+			ms.whole / steps, ms.slices / steps, d and "DIFFER " .. d or "the same")
+	end
+	local n = total.steps
+	lines[#lines + 1] = string.format("  all      %d steps: %.2f, %.2f, %.2f", n, total.lua / n, total.whole / n, total.slices / n)
+	if perf.result then
+		perf.result.physics = { steps = n, lua = total.lua / n, whole = total.whole / n, slices = total.slices / n }
+	end
+	return lines
+end
+
 local sections = {
+	{ "physics", physicsLines },
 	{ "start", startLines }, { "plan.solve", solveLines }, { "computer", chooseLines },
 	{ "decisions", decideLines }, { "cpu turn", turnLines },
 	{ "aim", aimLines }, { "aim d-pad", dpadLines }, { "drive", driveLines }, { "throws", throwLines },
