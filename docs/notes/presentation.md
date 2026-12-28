@@ -73,7 +73,9 @@ camera moves, so those frames are full draws, not the layer, and they take
 `swingPeriod` (60 ms) instead of `framePeriod`, leaving the physics its time: on the device
 the match case's hit took 6.7 s from release to rest with the half circle at 40 ms a frame,
 4.7 s at 60 ms and 4.2 s without it (shown speed over the three throws 0.34, 0.40, 0.42;
-the open view costs nothing measurable; 2026-11-14). It goes round the piece its burst is
+the open view costs nothing measurable; 2026-11-14). With the physics in C 60 ms is still
+right (2026-12-28, b58f207, release to rest at 60, 50 and 40 ms): cluster 5 m 2.35, 2.98 and
+6.55 s; cluster 1 m 2.07, 2.84 and 7.25 s; drive 1.5 m 2.78, 4.03 and 8.52 s. It goes round the piece its burst is
 for (`s.burst.x1, y1`), not the first thing hit, and a burst taken back stops it where it
 is (`s.swingStop`). Jamie kept it on at that cost (2026-11-14). `swingDeg = 0`
 turns it off (the `layer` self-test does, to test the layer with a still camera; the
