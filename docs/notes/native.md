@@ -5,10 +5,23 @@ uses). The engine also ships it as C, made from that Lua by its own tools and ch
 to give the same numbers. The Playdate runs the C when the build has it and the Lua when it
 does not. Nothing about a throw changes: only how long a step takes.
 
-**Not yet measured on a Playdate.** In the Simulator on a Mac a step takes 4 us in C and
-about 155 us in Lua, the strings between the two included. The device's figure comes from
-`perfbench`, whose first section runs four throws both ways (below). Until then no budget,
-frame period or physics switch has been changed to spend the time saved.
+**On a Playdate** (2026-12-28, `perfbench`, engine 4.3.4, built with GCC 9.2.1), ms a step:
+
+| Throw | Steps | Lua | C, whole | C, in slices |
+| --- | --- | --- | --- | --- |
+| 1 | 428 | 23.21 | 2.64 | 3.03 |
+| 2 | 364 | 10.23 | 1.93 | 2.24 |
+| 3 | 499 | 8.66 | 1.25 | 1.40 |
+| 4 | 572 | 27.01 | 3.29 | 4.15 |
+| all | 1863 | 17.94 | 2.33 | 2.78 |
+
+Slices are how the game plays a throw: 6.5 times faster than the Lua, with the same result in
+all four. In the performance check's throws, release to rest went from 4 to 13 s (build 29)
+to 2.2 to 2.9 s. The slowest frame of each throw got longer, from 64 to 85 ms to 100 to 130 ms.
+The likely cause is packing the world for the C, all on the throw's first flight frame: 29
+pieces of 112 fields, in Lua. Since then a piece is packed in one string, the same bytes in
+about 30% less time in the Simulator; not yet run on the device. No budget, frame period or
+physics switch has been changed yet to spend the time saved.
 
 ## The parts
 

@@ -24,7 +24,7 @@ tw.physics = physics
 local fieldsOf <const>, begin <const> = rawget(_G, "kubbcFields"), rawget(_G, "kubbcBegin")
 local runC <const>, advanceC <const>, stateC <const> = rawget(_G, "kubbcRun"), rawget(_G, "kubbcAdvance"), rawget(_G, "kubbcState")
 local pack <const>, unpack <const>, rep <const>, byte <const> = string.pack, string.unpack, string.rep, string.byte
-local spread <const>, concat <const>, huge <const> = table.unpack, table.concat, math.huge
+local spread <const>, concat <const>, move <const>, huge <const> = table.unpack, table.concat, table.move, math.huge
 local names = fieldsOf and fieldsOf()
 
 if names then
@@ -46,28 +46,55 @@ if names then
 		local f = {}
 		for i = 1, s.n do f[i] = s.kind[i] == "n" and "f" or "i4" end
 		s.format = "<" .. concat(f)
+		-- the fields of one kind stand together: { kind, first, last } for each run of them
+		s.runs = {}
+		for i = 1, s.n do
+			local last = s.runs[#s.runs]
+			if last and last[1] == s.kind[i] then last[3] = i else s.runs[#s.runs + 1] = { s.kind[i], i, i } end
+		end
 	end
 	local SLOTS <const> = sets.slots.name
 	local WARM <const> = { "S", "F", "N", "X", "Y", "Z" }
 
+	-- A world is packed in one go on a throw's first frame, so this is written for the
+	-- Playdate's Lua: a loop a kind, and one string a body.
 	local buf = {}
+	local function gather(s, t)
+		local name, runs = s.name, s.runs
+		for q = 1, #runs do
+			local run = runs[q]
+			local k = run[1]
+			if k == "n" then for i = run[2], run[3] do buf[i] = t[name[i]] or NILN end
+			elseif k == "b" then for i = run[2], run[3] do buf[i] = t[name[i]] and 1 or 0 end
+			else for i = run[2], run[3] do buf[i] = t[name[i]] or NILI end end
+		end
+		return s.n
+	end
 	local function packed(set, t)
 		local s = sets[set]
-		local name, kind = s.name, s.kind
-		for i = 1, s.n do
-			local v = t[name[i]]
-			local k = kind[i]
-			if k == "n" then buf[i] = v or NILN
-			elseif k == "b" then buf[i] = v and 1 or 0
-			else buf[i] = v or NILI end
-		end
-		return pack(s.format, spread(buf, 1, s.n))
+		return pack(s.format, spread(buf, 1, gather(s, t)))
 	end
-	local floats = {}
-	local function list(t, n)
-		local f = floats[n]
-		if not f then f = "<" .. rep("f", n); floats[n] = f end
-		return pack(f, spread(t, 1, n))
+	-- a body: its fields, what it leans on, its ground slots and its warm contacts
+	local bodySet <const>, nslots <const>, nwarm <const> = sets.body, #SLOTS, #WARM
+	local formats = {}
+	local function packedBody(b)
+		local slots, pw = #b.gN, b.pw
+		local m = pw.n
+		local at = gather(bodySet, b)
+		buf[at + 1], buf[at + 2] = b.propBy and b.propBy.index or 0, slots
+		at = at + 3
+		for j = 1, nslots do move(b[SLOTS[j]], 1, slots, at, buf); at = at + slots end
+		buf[at] = m
+		at = at + 1
+		for j = 1, nwarm do move(pw[WARM[j]], 1, m + 1, at, buf); at = at + m + 1 end
+		for q = 1, m do buf[at] = pw.B[q] and pw.B[q].index or 0; at = at + 1 end
+		local key = slots * 64 + m
+		local f = formats[key]
+		if not f then
+			f = bodySet.format .. "i4i4" .. rep("f", nslots * slots) .. "i4" .. rep("f", nwarm * (m + 1)) .. rep("i4", m)
+			formats[key] = f
+		end
+		return pack(f, spread(buf, 1, at - 1))
 	end
 	local function int(v) return pack("<i4", v) end
 
@@ -89,14 +116,7 @@ if names then
 		for i = 1, w.n do
 			local b = w.bodies[i]
 			if b.ring or b.crown then return false end
-			local slots, pw = #b.gN, b.pw
-			local m = pw.n
-			add(packed("body", b))
-			add(pack("<i4i4", b.propBy and b.propBy.index or 0, slots))
-			for j = 1, #SLOTS do add(list(b[SLOTS[j]], slots)) end
-			add(int(m))
-			for j = 1, #WARM do add(list(pw[WARM[j]], m + 1)) end
-			for q = 1, m do add(int(pw.B[q] and pw.B[q].index or 0)) end
+			add(packedBody(b))
 		end
 		add(pack("<i4i4i4i4i4", w.projectile and w.projectile.index or 0, w.lone and w.lone.index or 0,
 			w.firstContact and 1 or 0, w.firstHit and 1 or 0, pb and 1 or 0))
