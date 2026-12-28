@@ -5,7 +5,8 @@ uses). The engine also ships it as C, made from that Lua by its own tools and ch
 to give the same numbers. The Playdate runs the C when the build has it and the Lua when it
 does not. Nothing about a throw changes: only how long a step takes.
 
-**On a Playdate** (2026-12-28, `perfbench`, engine 4.3.4, built with GCC 9.2.1), ms a step:
+**On a Playdate** (2026-12-28, `perfbench`, engine 4.3.4, built with GCC 9.2.1; raw in
+`telemetry/2026-12-28/bench/`), ms a step:
 
 | Throw | Steps | Lua | C, whole | C, in slices |
 | --- | --- | --- | --- | --- |
@@ -20,7 +21,8 @@ all four. In the performance check's throws, release to rest went from 4 to 13 s
 to 2.2 to 2.9 s. The slowest frame of each throw got longer, from 64 to 85 ms to 100 to 130 ms.
 The likely cause is packing the world for the C, all on the throw's first flight frame: 29
 pieces of 112 fields, in Lua. Since then a piece is packed in one string, the same bytes in
-about 30% less time in the Simulator; not yet run on the device. No budget, frame period or
+about 30% less time in the Simulator; not yet run on the device. `perfbench` now prints the
+packing's time and each throw's first five flight frames. No budget, frame period or
 physics switch has been changed yet to spend the time saved.
 
 ## The parts
