@@ -225,3 +225,7 @@ like #243's. The first try, without the pause, reset the Playdate on its watchdo
 | `perf-lua-d928a00.txt`, `perf-lua-d928a00.json` | the same check with the engine's Lua (`PHYSICS=lua`), at d928a00 |
 | `soak-c-aa4c103.txt` | three whole matches (`tw.soak`), physics in C, on the build of the first row |
 | `soak-c-2625d56.txt` | the same soak (other seeds) with a throw's end split into frames and its world made ready in the aim |
+| `soak-c-e7c33fd.txt` | the same soak with the rest of the world spread over the aim: 248 throws, no errors, 34 save checks good, 57 frames over 200 ms |
+| `soak-c-e7c33fd-cut-short.txt` | an earlier start of it, stopped in match 2 by mounting the disk; its one match had 217 throws and 116 frames over 200 ms |
+| `perf-c-2625d56.txt`, `.json` and `perf-c-e7c33fd.txt`, `.json` | the performance check on the builds of the two soaks above |
+| `perf-c-b58f207-swing060.txt`, `-swing050.txt`, `-swing040.txt` | the performance check with the half circle at 60, 50 and 40 ms (`swingPeriod`; the last two are no commit) |

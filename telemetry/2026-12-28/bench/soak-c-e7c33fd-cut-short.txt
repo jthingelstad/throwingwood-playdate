@@ -1,0 +1,12 @@
+
+soak 2026-12-28 09:51: 3 matches, max 24 turns; memory 2586 KB
+match 1 (seed 851788294): finished; turn 22, throws 217, winner B (king)
+  frames 26675, over 100 ms 596, over 200 ms 116; memory 2237 KB -> 2496 KB after collection, most 3472 KB
+  save checks 30, failed 0
+  slowest ms:
+    1171 play/rest -> aim, scripted raise of 7 (update 1119, phys 0 in 0 steps, draw 51; awake 0 of 0; mem +332 KB)
+    388 play/rest -> aim, scripted raise of 8 (update 340, phys 0 in 0 steps, draw 47; awake 0 of 0; mem +196 KB)
+    349 play/rest -> aim, scripted raise of 7 (update 300, phys 0 in 0 steps, draw 48; awake 0 of 0; mem +177 KB)
+    343 play/rest -> aim, scripted raise of 7 (update 292, phys 0 in 0 steps, draw 50; awake 0 of 0; mem +171 KB)
+    329 play/rest -> aim, scripted raise of 6 (update 277, phys 0 in 0 steps, draw 51; awake 0 of 0; mem +152 KB)
+    313 play/rest, save (update 303, phys 0 in 0 steps, draw 7; awake 1 of 14; mem +25 KB)
