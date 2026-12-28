@@ -1,0 +1,57 @@
+perfbench 2026-12-28 09:03; version 3.2.0 (4.3.4); build 31; memory 2572 KB
+physics, ms a step (Lua, then C: whole, in slices):
+  throw 1  428 steps: 23.75, 2.62, 3.00  the same
+  throw 2  364 steps: 10.29, 1.86, 2.19  the same
+  throw 3  499 steps: 8.80, 1.23, 1.38  the same
+  throw 4  572 steps: 27.54, 3.25, 4.13  the same
+  all      1863 steps: 18.28, 2.29, 2.76
+match start (ms, 5 each; median [min-max]):
+  new match 158 [154-291]; save 72 [70-78]; resume (read, unpack, scene) 176 [175-179]
+plan.solve (ms, 20 each):
+  1.0m 19.77, 1.5m 24.88, 3.0m 5.06, 8.0m 7.43, drill 6m 3.45
+computer: autothrow.choose (ms, 10 each; median [min-max]):
+  setups made in 125 ms: base baton, toss toss, field baton
+  beginner: base (baton) 19.93 [18.84-21.14]; toss (toss) 19.59 [18.63-20.04]; field (baton) 17.92 [16.87-19.06]
+  club: base (baton) 22.93 [21.20-24.31]; toss (toss) 19.87 [19.04-20.43]; field (baton) 20.50 [20.13-20.87]
+  pro: base (baton) 22.57 [21.98-23.50]; toss (toss) 19.32 [18.40-19.88]; field (baton) 22.82 [22.06-23.57]
+computer decisions (ms, 10 each; median [min-max]):
+  one raise, 8 lying (2 ends): apart 0.87 [0.86-0.92]; par 35.34 [34.82-35.59]; cpu beginner 0.46 [0.45-0.53]; cpu club 1.25 [1.23-1.31]; cpu pro 1.25 [1.23-1.34]
+  settle of the 8 (match.settle): Playdate beginner 359.3 [357.0-390.5]; club 366.4 [363.4-368.6]; pro 366.0 [362.4-369.5]; a person (advice) 576.6 [565.2-582.8]
+  choose beginner: 8 field (8) 62.28 [60.74-63.98] field.king; toss onto 4 20.76 [19.92-21.12] inkast.corner
+  choose club: 8 field (8) 65.15 [64.25-66.49] field.king; toss onto 4 23.03 [22.48-23.32] inkast.roll
+  choose pro: 8 field (8) 61.33 [60.28-62.21] field.roles; toss onto 4 22.85 [22.16-23.63] inkast.depth
+computer turn through the match scene (ms, 3 each; median [min-max]):
+  transition (scene made on the resume, its settle and setup): Playdate club raising 8 272 [272-383]; Playdate pro raising 8 273 [271-278]
+  transition with the person's 8 raised automatically (advice) 445 [436-462]
+  Playdate pro's first baton at 8 field kubbs: slowest frame 122.9 [122.6-165.5]; choose frame 93.9 [93.8-94.5]; flight frames 74 [71-76], mean 47.9 [47.7-49.5]
+aim with the circle moving (plan solved every frame):
+  kubb 1m  30 frames: update (replan) 24.31 ms (max 25.34), draw 12.9 ms (max 66.7)
+  kubb 6m  30 frames: update (replan) 6.50 ms (max 7.20), draw 14.5 ms (max 63.9)
+aim d-pad (scene update with the d-pad held; every other frame / every frame):
+  kubb 1m  every other: update 13.38 ms (max 29.33), draw 27.7 ms (max 31.8), 15 of 30 solved; every: update 22.91 ms (max 30.22), draw 26.4 ms (max 28.8), 30 of 30 solved
+  kubb 6m  every other: update 7.07 ms (max 10.73), draw 32.8 ms (max 37.9), 15 of 30 solved; every: update 10.46 ms (max 11.09), draw 30.8 ms (max 32.9), 30 of 30 solved
+drive (ms, 20 each; the aim parts through the scene's update):
+  1.5m solve at the floor (1.5) 7.66, arcFloor 7.05; 3m solve at the floor (7.7) 66.20, arcFloor 67.11
+  a kept drive raised to a new floor: 1.5m walking 20.75 (max 29.27), circle 20.69 (max 29.16); 3m walking 72.43 (max 80.52), circle 72.45 (max 80.69)
+  aim 1.5m nothing pressed      30 frames: update 2.89 ms (max 3.00), draw 12.3 ms (max 35.6), plan.solve calls 0 (floor 0), release 6.0
+  aim 1.5m B held               30 frames: update 6.22 ms (max 7.28), draw 26.0 ms (max 34.5), plan.solve calls 0 (floor 0), release 6.0
+  aim 1.5m B held, down and up  30 frames: update 10.39 ms (max 38.75), draw 12.6 ms (max 15.7), plan.solve calls 8 (floor 1), release 11.5
+throws (5 each after one not counted; median [min-max]):
+  cluster 5m toppled 2 [2-2]; rest 6.55 [6.08-6.89] s; live flight frames 136 [127-143] (calm tail 3 [3-3]); frame ms mean 47.0 [46.7-47.1] sd 5.6 [5.5-5.8] max 110.0 [107.9-111.9]
+             update ms mean 16.1 [16.0-16.4] max 70.9 [68.8-72.0]; draw ms mean 29.3 [28.6-29.4] max 37.9 [37.3-38.2]; starved 8 [5-10] (not drawn 0 [0-0]); steps 345 [345-345] at 4.44 [4.27-4.57] ms; memory KB 2361 [2359-2362], max 2607 [2602-2614]
+             first live frames, update + draw ms: 70.9 + 37.9, 22.4 + 25.8, 22.1 + 25.0, 21.7 + 25.1, 20.0 + 25.0; the longest is live frame 1 [1-1]; packing the world for the C 63.1 [61.6-63.9] ms
+  cluster 1m toppled 2 [2-2]; rest 7.25 [6.95-7.44] s; live flight frames 149 [145-152] (calm tail 3 [3-3]); frame ms mean 47.6 [46.9-47.9] sd 5.2 [5.1-5.3] max 108.2 [105.9-110.1]
+             update ms mean 16.5 [16.4-16.6] max 72.2 [70.6-73.7]; draw ms mean 29.4 [28.7-29.7] max 34.1 [33.8-34.7]; starved 9 [4-12] (not drawn 0 [0-0]); steps 245 [245-245] at 6.80 [6.66-6.89] ms; memory KB 2362 [2360-2363], max 2617 [2615-2621]
+             first live frames, update + draw ms: 72.2 + 34.1, 21.7 + 27.2, 22.8 + 26.1, 19.5 + 26.2, 18.9 + 26.9; the longest is live frame 1 [1-1]; packing the world for the C 64.3 [62.0-65.0] ms
+  drive 1.5m toppled 3 [3-3]; rest 8.52 [8.43-8.97] s; live flight frames 173 [170-179] (calm tail 3 [3-3]); frame ms mean 49.0 [48.7-49.6] sd 7.0 [6.8-7.2] max 109.9 [108.8-110.9]
+             update ms mean 17.7 [17.6-17.9] max 74.5 [72.9-75.4]; draw ms mean 29.7 [29.2-30.2] max 52.7 [51.6-53.3]; starved 12 [6-13] (not drawn 0 [0-1]); steps 307 [307-307] at 6.50 [6.43-6.64] ms; memory KB 2368 [2367-2369], max 2655 [2653-2660]
+             first live frames, update + draw ms: 72.5 + 36.0, 21.0 + 24.5, 20.4 + 23.6, 20.1 + 25.6, 19.7 + 26.3; the longest is live frame 1 [1-1]; packing the world for the C 64.3 [63.2-64.9] ms
+  8m base    toppled 1 [1-1]; rest 2.19 [2.17-2.20] s; live flight frames 61 [61-63] (calm tail 2 [2-2]); frame ms mean 35.1 [34.4-35.4] sd 10.5 [10.4-10.6] max 89.8 [89.0-91.0]
+             update ms mean 12.6 [12.1-12.7] max 59.0 [58.6-59.7]; draw ms mean 20.9 [20.6-20.9] max 29.3 [28.8-29.6]; starved 1 [1-1] (not drawn 0 [0-0]); steps 423 [423-423] at 1.21 [1.19-1.21] ms; memory KB 2348 [2347-2349], max 2488 [2487-2489]
+             first live frames, update + draw ms: 59.0 + 29.3, 24.3 + 20.2, 23.4 + 19.3, 23.6 + 20.2, 23.1 + 20.5; the longest is live frame 1 [1-1]; packing the world for the C 52.2 [51.9-52.5] ms
+  drill      toppled 0 [0-0]; rest 2.20 [2.14-2.50] s; live flight frames 48 [47-54] (calm tail 2 [2-2]); frame ms mean 45.4 [45.1-45.9] sd 12.3 [11.4-12.6] max 117.8 [116.8-118.9]
+             update ms mean 18.3 [17.8-18.7] max 79.0 [78.1-79.3]; draw ms mean 25.4 [25.1-26.4] max 42.0 [41.1-42.2]; starved 1 [1-1] (not drawn 0 [0-0]); steps 435 [435-435] at 1.48 [1.46-1.56] ms; memory KB 2367 [2365-2368], max 2546 [2545-2548]
+             first live frames, update + draw ms: 79.0 + 37.3, 20.2 + 33.1, 17.2 + 32.2, 14.8 + 33.1, 13.1 + 34.1; the longest is live frame 1 [1-1]; packing the world for the C 71.2 [70.8-71.8] ms
+memory after a full collection 2325 KB
+perfbench done
+
