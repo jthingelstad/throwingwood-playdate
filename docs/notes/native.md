@@ -58,8 +58,11 @@ On the device (2625d56, 2026-12-28) the slowest frame of the five throws fell fr
 ms to 56 to 73 ms, and packing in the throw from 52 to 72 ms to 18 to 22 ms. That version made
 the empty world and its stakes in one step, 27 ms in one frame of the aim (on top of the
 Playdate's choice of throw, already its longest), and left the fixed parts in the throw. Both
-are now spread over the aim, and the frame that chooses does none of it; not yet timed on the
-device. `perfbench` prints the packing left in the throw, and the longest step in the aim.
+are now spread over the aim, and the frame that chooses does none of it: on e7c33fd the longest
+step of the aim is 7 to 8 ms, and the choice is back from 117 to 92 ms. The fixed parts were
+only about 2 ms of what the throw still packs (now 15 to 20 ms); what the rest is has not been
+timed, and the slowest frame of a throw did not move (49 to 75 ms).
+`perfbench` prints the packing left in the throw, and the longest step in the aim.
 
 ## The parts
 
