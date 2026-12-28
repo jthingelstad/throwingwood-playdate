@@ -64,6 +64,7 @@ function selftest.start(name, out, film)
 	if throwScene then throwScene.nerves = ctx.scenario.nerves == true end
 	-- every piece packed ahead of a throw is held against a fresh one (device/physics)
 	if tw.physics then tw.physics.checking = true end
+	if tw.matchsave then tw.matchsave.checking = true end
 end
 
 function selftest.update()
