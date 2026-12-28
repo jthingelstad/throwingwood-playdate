@@ -3,8 +3,8 @@
 -- places every kubb left standing, and the match is saved and resumed while a kubb is
 -- being placed: the resumed game must be the same one. Then a rematch keeps the mode, and
 -- a match resigned at the bat's choice ends. No game file and no history are written.
--- Frames: 1 VS PLAYDATE's options for Kubb, 2 for Baseball, 3 the rules, 4 the bat's
--- choice, 5 the player at bat, 6 a marked kubb and 7 the box score (on a copy of the
+-- Frames: 1 VS PLAYDATE's options for Kubb, 2 for Baseball, 3 the rules, 4 a
+-- throw-off, 5 the bat's choice, 6 the player at bat, 7 a marked kubb and 8 the box score (on a copy of the
 -- game), then a throw's flag, the placing view, a refused place and the winner.
 import "core/tw"
 import "input"
@@ -104,11 +104,34 @@ local function marked(ctx, m)
 	if ms.rules or ms.box then error("the box score did not close") end
 end
 
+-- A tie after six, runs and kings: the throw-off, one baton each (the rules' own turn over
+-- to it, from a bottom of the sixth that ends on a third strike).
+local function throwoff(ctx)
+	local m = tw.match.new { variant = "baseball", variantOptions = tw.modes.get("baseball").options { innings = 6 },
+		start = { year = 2026, month = 12, day = 27, hour = 9, min = 0 }, teams = tw.names.teams { A = "You", B = "Playdate" } }
+	local g = m.game
+	local n = 0
+	while not g.variant.throwoff do
+		n = n + 1
+		if n > 400 then error("no throw-off after 400 throws") end
+		local need = g:need()
+		if need.kind == "variant" then tw.scenes.baseball.cpuActs(m)
+		else g:throwBaton({ toppled = {} }) end   -- nobody scores
+	end
+	local ms = scene.new(tw.input.scripted {}, { vs = "B", resume = tw.save.unpack(tw.save.pack(m, { vs = "B" })), noSave = true,
+		noFile = true, variant = "baseball", innings = 6 })
+	scene.enter()
+	if ms.setup.side ~= "A" then error("the throw-off starts with " .. ms.setup.side) end
+	for _ = 1, 2 do scene.update(ms) scene.draw(ms) end
+	ctx:capture()
+end
+
 tw.selftest.scenarios.baseball = {
 	step = function(ctx)
 		if ctx.frame == 1 then
 			playdate.display.setRefreshRate(0)
 			optionsFrames(ctx)
+			throwoff(ctx)
 			ctx.run = { shots = {}, placed = 0, t0 = playdate.getCurrentTimeMilliseconds() }
 			local o = base()
 			o.saveKey = scene.saveKey()   -- (a seeded match saves nothing by itself)
