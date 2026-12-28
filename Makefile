@@ -44,6 +44,9 @@ build: $(PDX)
 PHYSICS  ?= c
 CAPI     := $(SDK)/C_API
 ARMGCC   ?= $(firstword $(wildcard $(HOME)/Developer/arm-gnu-toolchain/bin/arm-none-eabi-gcc) $(shell command -v arm-none-eabi-gcc))
+# the SDK's own Arm compiler (GCC 9) has an ld without this switch, and stops at one it does not know
+ARMLDRWX  = $(if $(findstring --no-warn-rwx-segments,$(shell "$(ARMGCC)" -Wl,--help 2>/dev/null)),$(comma)--no-warn-rwx-segments)
+comma    := ,
 NATIVE   := build/native
 # room for a match (10 kubbs, the king, 6 batons, 4 corner stakes) and more; past it the Lua runs
 CAPS     := -DCAP_bodies=32 -DCAP_contacts=128 -DCAP_slots=16 -DCAP_lines=64 -DCAP_cand=512
@@ -74,7 +77,7 @@ $(NATIVE)/pdex.dylib $(NATIVE)/pdex.so: native/kubbc.c $(NATIVE)/phys_gen.h Make
 $(NATIVE)/pdex.elf: native/kubbc.c $(NATIVE)/phys_gen.h Makefile
 	"$(ARMGCC)" $(CPU) $(CFLAGS_) -DTARGET_PLAYDATE=1 -falign-functions=16 -fomit-frame-pointer -mword-relocations \
 	  -fno-common -ffunction-sections -fdata-sections -Wstack-usage=2048 -nostartfiles \
-	  -T"$(CAPI)/buildsupport/link_map.ld" -Wl,--gc-sections,--no-warn-mismatch,--no-warn-rwx-segments,--emit-relocs \
+	  -T"$(CAPI)/buildsupport/link_map.ld" -Wl,--gc-sections,--no-warn-mismatch$(ARMLDRWX),--emit-relocs \
 	  -o $@ $(CSOURCES) -lm
 
 # what goes into the pdx beside the source: rewritten only when it changes (PHYSICS=lua, or the

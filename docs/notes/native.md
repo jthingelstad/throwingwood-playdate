@@ -36,8 +36,9 @@ The C keeps about 0.6 MB for good. Its deepest function takes under 500 bytes of
 
 `make build` compiles a library for the Simulator (`clang`, or `gcc` on Linux) and, when
 `arm-none-eabi-gcc` is at `~/Developer/arm-gnu-toolchain/bin` or on PATH, the device's
-binary. Without the Arm compiler the pdx still runs on a Playdate, on the Lua. `make release`
-refuses to build without it. `make build PHYSICS=lua` leaves the C out.
+binary. Arm GNU 14.2 and the SDK's own GCC 9.2.1 both build it. Without the Arm compiler the pdx still runs on a
+Playdate, on the Lua. `make release` refuses to build without it. `make build PHYSICS=lua`
+leaves the C out.
 
 The flags that keep the sums the same are `CMATHS` in the Makefile: no fused multiply and
 add, no rearranged maths. Do not add `-ffast-math` or `-O3` without the check below.
