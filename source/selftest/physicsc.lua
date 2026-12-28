@@ -1,6 +1,7 @@
 -- Scenario "physicsc": the world's step in C against the engine's own Lua, in the game as
 -- built (physicscheck). Each throw is run whole, in slices as a scene does with every
--- live value checked, with the C turned off part of the way, and by world.run.
+-- live value checked, with the C turned off part of the way, and by
+-- world.run; and the Lua's own throw with perfbench's pauses in it.
 import "core/tw"
 import "device/physics"
 import "physicscheck"
@@ -26,6 +27,15 @@ tw.selftest.scenarios.physicsc = {
 		ctx.steps = (ctx.steps or 0) + lua.w.steps
 		local d = check.same(lua, whole)
 		if d then different("whole", d) end
+		-- as perfbench runs it on the device: the Lua's throw with pauses, the C on in each
+		local pauses = 0
+		local paused = check.play(ctx.at, debris, "lua", true, function()
+			pauses = pauses + 1
+			if not tw.world.native then error("the C was left off in a pause", 0) end
+		end)
+		d = check.same(lua, paused)
+		if d then different("lua with pauses", d) end
+		if pauses < 2 then error("the Lua's throw ran in one go", 0) end
 		for _, how in ipairs({ "slices", "handover" }) do
 			local pb, live = check.play(ctx.at, debris, how)
 			d = live or check.same(lua, pb)
