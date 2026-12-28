@@ -103,6 +103,18 @@ links to the same file. Earlier downloads remain on files.thingelstad.com.
   **Finish your current match before updating.** Games in progress on 1.7.1 cannot
   resume. Players, histories, completed games and drill records carry over.
 
+- 4.0.0 (build 32), prepared 2026-12-28, not yet published, on Kubb Engine 4.3.4.
+  Baseball Kubb against the Playdate: GAME on the options picks KUBB or BASEBALL, and
+  INNINGS sets 6 to 9. STACKING on the options plays Kubb Stacking. The physics runs in C, so a throw
+  plays with fewer slow frames, and the long pause at a throw's end is split up: its landing, ruling
+  and save take a frame each, and the next throw's world is made ready while the player
+  aims. A long match saves without writing its whole score sheet again (not yet timed on
+  the device). A drilled kubb's landing spot and its flight show as dots. Errors are kept in `errors.txt` with the
+  version, build and scene.
+  **Finish your current match before updating.** Games in progress on 3.2.0 cannot
+  resume. Players, histories, completed games and drill records carry over (build 31's own
+  saves: `test_saves31`, the `saves-31` self-test).
+
 The bundle id changed on 2026-11-17 from `com.thingelstad.throwingwood` to
 `com.throwingwood.playdate`, so every id is rooted at the game's own domain (the iPhone app
 will be `com.throwingwood.app`). Saved data lives under `Data/<bundleID>`, so the old folder
