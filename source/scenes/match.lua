@@ -284,12 +284,6 @@ local function finishMatch(s)
 	return ok
 end
 
--- A menu exit during the winning throw's rest hold and a rematch both
--- pass here before another scene can change a player or replace the save.
-function scene.canLeave(s)
-	return not cmatch.over(s.m) or finishMatch(s)
-end
-
 local function persist(s)
 	if cmatch.over(s.m) then return finishMatch(s) end
 	local key = saveKeyOf(s)
@@ -302,8 +296,52 @@ local function persist(s)
 end
 scene.persist = persist
 
+-- A throw at rest is ruled on (scoreRest), then saved (saveRest), each in a frame of
+-- its own after the landing's: all three in one frame held the picture 180 to 380 ms
+-- on the device (docs/notes/match.md "The end of a throw").
+local function scoreRest(s)
+	local ts = s.ts
+	-- the engine rules on it now, so its result shows during the rest hold
+	cmatch.resolve(s.m, ts.result, not ts.last.legal)
+	s.resolved, s.saveDue = true, true
+	s.result = s.m.text
+	throw.setFlag(ts, s.baseball and bwords.flag(s.m.ruling) or hud.short(s.result, s.m.ruling))
+	s.throws = s.throws + 1
+end
+
+local function saveRest(s)
+	-- saved now, not at the next setup: leaving for the title during the
+	-- rest hold must not give the throw back on resume. A throw that ended
+	-- the match commits the game file and player records together here.
+	persist(s)
+	s.savedAtRest, s.saveDue = true, false
+end
+
+-- What the throw at rest still waits for: "score", "save" or nil.
+function scene.restStep(s)
+	if s.phase ~= "play" then return nil end
+	local mode = s.ts.mode
+	if (mode == "rest" or mode == "done") and not s.resolved then return "score" end
+	return s.saveDue and "save" or nil
+end
+
+-- Both at once, for whoever cannot wait a frame: the next throw, and every way out.
+local function finishRest(s)
+	if scene.restStep(s) == "score" then scoreRest(s) end
+	if scene.restStep(s) == "save" then saveRest(s) end
+end
+
+-- A menu exit during the rest hold and a rematch both pass here before another
+-- scene can change a player or replace the save.
+function scene.canLeave(s)
+	finishRest(s)
+	return not cmatch.over(s.m) or finishMatch(s)
+end
+
 function scene.saveNow(s)
-	if s and s.m then return persist(s) end
+	if not (s and s.m) then return end
+	finishRest(s)
+	return persist(s)
 end
 
 local function over(s)
@@ -1026,6 +1064,7 @@ function scene.update(s)
 		elseif s.input:pressed("b") then s.exit = "title" end
 		return
 	end
+	local before = scene.restStep(s)   -- (nil in the frame the throw lands in)
 	if ts.mode == "aim" and s.cpu and s.setup.side == s.cpu then
 		-- the Playdate's throw: its aim shows a moment, then it throws
 		ts.input:advance()
@@ -1051,19 +1090,12 @@ function scene.update(s)
 		throw.update(ts)
 		if ts.watching and s.cpu and s.setup.side == s.cpu then watchInput(s) end
 	end
-	if (ts.mode == "rest" or ts.mode == "done") and not s.resolved then
-		-- the throw is at rest: the engine rules on it now, so its result
-		-- shows during the rest hold
-		cmatch.resolve(s.m, ts.result, not ts.last.legal)
-		-- saved now, not at the next setup: leaving for the title during the
-		-- rest hold must not give the throw back on resume. A throw that ended
-		-- the match commits the game file and player records together here.
-		persist(s)
-		s.savedAtRest = true
-		s.resolved = true
-		s.result = s.m.text
-		throw.setFlag(ts, s.baseball and bwords.flag(s.m.ruling) or hud.short(s.result, s.m.ruling))
-		s.throws = s.throws + 1
+	if ts.instant or ts.mode == "done" then
+		finishRest(s)
+	elseif before == "score" then
+		scoreRest(s)
+	elseif before == "save" then
+		saveRest(s)
 	end
 	if ts.mode == "done" then nextThrow(s) end
 end

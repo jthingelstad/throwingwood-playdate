@@ -235,6 +235,7 @@ function soak.update(st)
 			if st.p1 ~= st.p0 or st.m1 ~= st.m0 then
 				what = what .. " -> " .. ((st.p1 == "play") and tostring(st.m1) or tostring(st.p1))
 			end
+			if st.step then what = what .. ", " .. st.step end
 			noteFrame(st, dt, string.format("%s (update %.0f, phys %.0f in %.0f steps, draw %.0f; awake %.0f of %.0f; mem %+.0f KB)",
 				what, f.update, f.phys, f.steps, f.draw, f.awake, f.bodies, f.mem))
 		end
@@ -244,6 +245,7 @@ function soak.update(st)
 	-- throw mode at its start and at its end (a throw's landing frame reads
 	-- play/flight -> rest). No strings are made unless the frame is listed.
 	st.p0, st.m0 = ms.phase, ms.ts and ms.ts.mode
+	st.step = match.restStep(ms)   -- a throw at rest: "score" or "save" this frame
 	local ok, err = xpcall(frame, debug.traceback, st)
 	st.p1, st.m1 = ms.phase, ms.ts and ms.ts.mode
 	local m = kb()
