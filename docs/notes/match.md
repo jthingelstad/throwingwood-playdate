@@ -487,3 +487,40 @@ the next person says they hold it, and the hand-off card's B is how another play
 team takes the turn. Still cards everywhere: HOW TO PLAY and HOW TO THROW, the System
 Menu's, the winner card and a file error. Self-tests `match-vs` (no hand-off card in a
 whole match), `togo` (no card, the verdict as turn 1's cue) and `relay`.
+
+## Baseball Kubb
+
+The first of the engine's game modes here (engine 4, `source/modes/baseball`, vendored). It is
+made for one player against the Playdate (Jamie, 2026-12-27: the Playdate is mostly single
+player): VS PLAYDATE's options have it, PASS + PLAY plays Kubb alone. The rules, the
+computer's choices and the innings are the engine's. This game adds:
+
+| File | What it holds |
+| --- | --- |
+| `source/device/baseballwords.lua` | The words and the numbers on the cards, pure and tested (`test_baseballwords`) |
+| `source/render/baseball.lua` | The scoreboard, the mark on a field kubb by the baseline, and the cards |
+| `source/scenes/baseball.lua` | The player's two choices, and what is drawn over the pitch |
+| `source/scenes/match.lua` | The hooks, each behind `s.baseball` |
+
+- **Options**: GAME (KUBB, BASEBALL) is VS PLAYDATE's first row and INNINGS (6 to 9) its
+  second in Baseball, where FIRST TURNS and STACKING go. Both are kept in the datastore file
+  `game`, `{ game, innings, rules }`; `rules` is true once the rules card was shown, before
+  the first Baseball match.
+- **The first bat**: the winner of the throw to go picks last or first. The Playdate always
+  bats last. With THROW FOR FIRST off the player bats first.
+- **Placing**: a field kubb the attacker left standing goes on the baseline of the side that
+  defended. The player moves theirs along the line (left and right, or the crank) from the
+  engine's own suggestion, and the engine checks the place. Phase `ask` in `scenes/match` is
+  either choice; `nextThrow` asks before it sets up a throw.
+- **Marks**: a field kubb standing by the baseline looks like a base kubb, is no run and
+  must fall first. The engine lists them (`baseball.view(g).first`); an arrow shows each
+  while the player aims.
+- **Never call `baseball.view` while a kubb is being placed** on the device: it tries 501
+  places along the line.
+- **No game file and no history.** Planet Kubb Notation and a player's record are Kubb's.
+  A match in progress is saved as any other. The save holds the mode's state, not the
+  options it began with, so `savedmatch.resumeOptions` reads the innings back from the game.
+- **System Menu "sheet"** shows the box score, and A there the rules.
+
+Self-test `baseball`: a whole match by hand, a save resumed while a kubb is placed, the
+rematch's options, and a match resigned at the bat's choice.

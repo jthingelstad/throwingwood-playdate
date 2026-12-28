@@ -125,8 +125,8 @@ stand-in for the console, so nothing is annotated by hand. It fails on:
 
 It does not report what it cannot know: a value that may be nil, a field of a game's own table.
 Each run must also find every mistake in `tests/fixtures/lint/planted.lua`. A line that reads a
-missing field on purpose ends in `---@diagnostic disable-line: undefined-field`. `source/core` is
-only read: kubb-engine's own `make lint` checks it. `node tools/lint.mjs --unused` lists the
+missing field on purpose ends in `---@diagnostic disable-line: undefined-field`. `source/core` and
+`source/modes` are only read: kubb-engine's own `make lint` checks them. `node tools/lint.mjs --unused` lists the
 locals nothing uses. An editor with the Lua language server reads the same settings from
 `.luarc.json`, and the types once `make lint` has run.
 

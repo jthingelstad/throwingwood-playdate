@@ -94,7 +94,8 @@ The autobench measures a build on the Playdate with nobody pressing anything:
 every run, each repeated, so two builds can be compared and the spread told from the
 change. An empty file named `perfbench` in the game's Data folder runs it at launch (the
 game deletes the flag first; several minutes; auto-lock off, recorder and frame log off,
-so `traces.jsonl` and `frames.jsonl` are untouched). It appends to `perf.txt`: a new VS
+so `traces.jsonl` and `frames.jsonl` are untouched). It appends to `perf.txt`: four throws
+in Lua and in C with the ms a step of each and whether they agree (`docs/notes/native.md`), a new VS
 PLAYDATE match and a resume (under its own key `perfbench-match`, deleted after),
 `plan.solve` at 1, 1.5, 3 and 8 m and a drill, the computer's `autothrow.choose` per level
 on a baseline, toss and field setup from a real match, the aim view with the circle moving

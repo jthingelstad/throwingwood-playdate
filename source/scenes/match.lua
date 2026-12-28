@@ -93,6 +93,7 @@ import "core/wind"
 import "matchfinish"
 import "device/enginetune"
 import "device/savetag"
+import "scenes/baseball"
 
 local gfx <const> = playdate.graphics
 local cmatch, autothrow, togo = tw.match, tw.autothrow, tw.togo
@@ -100,6 +101,7 @@ local throw, hud = tw.scenes.throw, tw.render.hud
 local cards, rcards = tw.cards, tw.render.cards
 local settle, sheet = tw.scenes.settle, tw.scenes.sheet
 local wind = tw.wind
+local baseball, bwords = tw.scenes.baseball, tw.baseballwords
 
 tw.scenes = tw.scenes or {}
 local scene = {}
@@ -258,14 +260,17 @@ local function finishMatch(s)
 	if s.finalized then return true end
 	s.finish = s.finish or now()
 	local key = saveKeyOf(s)
+	-- a mode's match writes no game file and no history: Planet Kubb Notation and a
+	-- player's record are Kubb's
+	local noFile = s.opts.noFile or s.baseball
 	local ok, err = pcall(function()
 		local f = tw.matchfinish
-		s.completion = s.completion or f.plan(s.m, s.finish, scene.version, s.opts.noFile)
-		if key and not s.opts.noFile and not s.checkpointed then
+		s.completion = s.completion or f.plan(s.m, s.finish, scene.version, noFile)
+		if key and not noFile and not s.checkpointed then
 			writeSave(s, function(d) f.checkpoint(key, d) end)
 			s.checkpointed = true
 		end
-		if not s.opts.noFile then assert(s.completion.path, "missing game file destination") end
+		if not noFile then assert(s.completion.path, "missing game file destination") end
 		f.commit(s.m, s.completion, key, key and not (s.opts.seed or s.opts.instant))
 	end)
 	s.fileError, s.card = err, nil
@@ -396,6 +401,24 @@ local function nextThrow(s)
 	-- changed since)
 	if not cmatch.over(m) and not s.savedAtRest then persist(s) end
 	s.savedAtRest = false
+	-- Baseball Kubb: a side that owes a choice makes it before anything is thrown
+	-- (scenes/baseball): the Playdate at once, the player on screen
+	if s.baseball then
+		local side = baseball.waiting(m)
+		while side do
+			if side ~= s.cpu and (s.byHand or not s.rng) then
+				s.ask = baseball.ask(m, s.input, s.asked)
+				s.asked = s.ask.placed and s.ask.placed + 1 or 0
+				s.phase, s.setup, s.card = "ask", nil, nil
+				s.resolved = true   -- nothing in the air to rule on (scene.update's resign)
+				return
+			end
+			baseball.cpuActs(m)
+			persist(s)
+			side = baseball.waiting(m)
+		end
+		s.asked = 0
+	end
 	-- the defender raises kubbs and places punishment kubbs by hand first
 	-- (scenes/settle); scripted matches leave it to the engine (match.setup)
 	if s.byHand and not cmatch.over(m) then
@@ -480,6 +503,7 @@ local function nextThrow(s)
 	end
 	s.rail = { r1, r2 }
 	throw.setRail(s.ts, railName(s, setup), setup.projectile, setup.roundN or setup.n, setup.roundOf or setup.of, r1, r2)
+	if s.baseball then s.ts.over.set(setup) end
 	if setup.side ~= s.side then
 		-- a new turn: the other team takes the Playdate
 		s.side = setup.side
@@ -505,6 +529,15 @@ local function nextThrow(s)
 	end
 	s.lastThrower = th and th.id
 	s.cpuWait, s.cpuAim = 0, nil
+	-- Baseball: the inning, or the marked kubbs, as the player's batons begin (the kubbs
+	-- to throw in keep Kubb's cue)
+	if s.baseball and not cpuThrow and setup.projectile == "baton" and not s.opts.skipHandoff then
+		local half = m.game.turn .. (m.game.variant.throwoff and "/" .. m.game.variant.throwoff.round or "")
+		if s.cued ~= half then
+			s.cued = half
+			throw.setCue(s.ts, bwords.cue(m.game, s.ts.over.count))
+		end
+	end
 end
 
 local watchInput   -- (below, with the System Menu's)
@@ -544,6 +577,7 @@ scene.togoWords = {
 	cue = "CLOSEST WINS. KEEP THE KING UP",
 	again = "THROW AGAIN. KEEP THE KING UP",
 	firstCpu = "PLAYDATE GOES FIRST",
+	batCpu = "PLAYDATE BATS LAST. YOU BAT",
 }
 
 -- The next baton to go, or the verdict once both are in.
@@ -571,7 +605,7 @@ local function togoVerdict(s)
 	end
 	tg.card = { head = (first == "YOU") and W.firstYou or string.format(W.first, first), line = line }
 	if s.cpu then
-		s.result = v.first == s.cpu and W.firstCpu or W.firstYou
+		s.result = v.first == s.cpu and (s.baseball and W.batCpu or W.firstCpu) or W.firstYou
 	else
 		s.result = tg.card.head .. ": " .. line
 	end
@@ -646,6 +680,7 @@ local function togoUpdate(s)
 			return false
 		end
 		cmatch.setFirst(s.m, tg.v.first, tg.how)
+		if s.baseball then tw.baseball.def.firstDecided({ m = s.m }, tg.v.first) end
 		s.tg = nil
 		s.watch.skipping = false
 		s.lastThrower = nil
@@ -686,13 +721,19 @@ local function togoUpdate(s)
 	return false
 end
 
+-- The mode's choices as the engine takes them (its innings), or nil for Kubb.
+local function variantOptions(opts)
+	if not opts.variant then return nil end
+	return tw.modes.get(opts.variant).options { innings = opts.innings }
+end
+
 function scene.new(provider, opts)
 	local s = {
 		input = provider,
 		opts = opts or {},
 		m = nil,
 		ts = throw.new(provider),
-		phase = "handoff",       -- "handoff" | "play" | "settle" | "over"
+		phase = "handoff",       -- "handoff" | "play" | "settle" | "ask" (scenes/baseball) | "over"
 		side = nil,              -- the team the Playdate was last handed to
 		setup = nil,             -- the current throw (core/match setup)
 		resolved = false,        -- the current throw has been given to the engine
@@ -726,7 +767,14 @@ function scene.new(provider, opts)
 		-- (kubb-engine 3.3.0) Kubb Stacking from the STACKING row (core/matchopts.apply)
 		s.m = cmatch.new { start = now(), surface = s.opts.surface or "Grass", opening = s.opts.opening,
 			teams = cpuLevel(teams(s.opts), s.cpu, s.opts.computer), mode = s.cpu and "Vs Playdate" or nil,
-			cpu = cpuSides(s.cpu), raising = personRaising(s), stacking = s.opts.stacking }
+			cpu = cpuSides(s.cpu), raising = personRaising(s), stacking = s.opts.stacking,
+			variant = s.opts.variant, variantOptions = variantOptions(s.opts) }
+	end
+	s.baseball = baseball.is(s.m)
+	if s.baseball then
+		-- (not in the save: match.setFirst after a resumed throw to go starts the game again with it)
+		s.m.variantOptions = variantOptions(s.opts)
+		s.ts.over = baseball.overlay(s.m)
 	end
 	if s.opts.seed then s.rng = autothrow.rng(s.opts.seed) end
 	-- a resumed match raising for itself goes on doing so: the save's autoRaise
@@ -741,6 +789,14 @@ function scene.new(provider, opts)
 	if s.opts.wind and s.opts.wind ~= "off" and (wind.levels[s.opts.wind] or 0) > 0 then
 		s.windLevel = s.opts.wind
 		s.windRng = autothrow.rng(s.opts.windSeed or s.opts.seed or playdate.getSecondsSinceEpoch())
+	end
+	-- the first Baseball match on this Playdate opens on its rules
+	if s.baseball and not (s.opts.resume or s.opts.seed or tw.selftestRun) then
+		local kept = baseball.kept()
+		if not kept.rules then
+			kept.rules, s.rules = true, tw.render.baseball.rules()
+			baseball.keep(kept)
+		end
 	end
 	if togoWanted(s) then
 		togoBegin(s)
@@ -791,6 +847,7 @@ end
 local function openSheet(s)
 	local m = s.m
 	local g = m.game
+	if s.baseball then s.box = tw.render.baseball.box(g) return end
 	local text = cmatch.file(m, nil, scene.version)
 	local right = { "TURN " .. g.turn, string.upper(g.surface or "") }
 	if g.winner then right[1] = string.upper(cmatch.teamName(g.winner, g)) .. " WON" end
@@ -818,7 +875,7 @@ end
 function scene.resign(s)
 	-- (a match resumed mid-settle has no throw set up yet: its defender may
 	-- still resign)
-	if s.phase ~= "over" and (s.setup or s.phase == "settle" or s.phase == "togo") then
+	if s.phase ~= "over" and (s.setup or s.phase == "settle" or s.phase == "ask" or s.phase == "togo") then
 		s.resignWanted = true
 		if s.cpu then
 			-- against the Playdate it is always the player who resigns, on
@@ -837,6 +894,18 @@ end
 
 function scene.update(s)
 	local ts = s.ts
+	-- Baseball's rules, over its box score or on their own
+	if s.rules then
+		s.input:advance()
+		if s.input:pressed("a") or s.input:pressed("b") then s.rules = nil end
+		return
+	end
+	if s.box then
+		s.input:advance()
+		if s.input:pressed("a") then s.rules = tw.render.baseball.rules()
+		elseif s.input:pressed("b") then s.box = nil end
+		return
+	end
 	if s.sheet then
 		sheet.update(s.sheet)
 		if s.sheet.done then s.sheet = nil end
@@ -848,13 +917,14 @@ function scene.update(s)
 		return
 	end
 	if s.resignWanted and s.phase ~= "togo"
-		and (s.phase == "handoff" or s.phase == "pass" or ts.mode == "aim" or ts.mode == "done") then
+		and (s.phase == "handoff" or s.phase == "pass" or s.phase == "ask" or ts.mode == "aim" or ts.mode == "done") then
 		s.resignWanted = false
 		if not s.resolved and ts.mode == "done" then
 			cmatch.resolve(s.m, ts.result, not ts.last.legal)
 		end
 		if cmatch.over(s.m) then return over(s) end
-		if s.m.game.attacker == s.resignSide then
+		-- (while a side chooses its bat no one has thrown: only the player is asked)
+		if s.m.game.attacker == s.resignSide or s.phase == "ask" then
 			s.resignWait = false
 			cmatch.resign(s.m)
 			return over(s)
@@ -869,7 +939,14 @@ function scene.update(s)
 			persist(s)
 			nextThrow(s)
 			-- against the Playdate the verdict is the first turn's cue (no card to press)
-			if verdict then throw.setCue(s.ts, verdict) end
+			if verdict and s.phase ~= "ask" then throw.setCue(s.ts, verdict) end
+		end
+		return
+	end
+	if s.phase == "ask" then
+		if baseball.update(s.ask) then
+			s.ask = nil
+			nextThrow(s)
 		end
 		return
 	end
@@ -985,15 +1062,17 @@ function scene.update(s)
 		s.savedAtRest = true
 		s.resolved = true
 		s.result = s.m.text
-		throw.setFlag(ts, hud.short(s.result, s.m.ruling))
+		throw.setFlag(ts, s.baseball and bwords.flag(s.m.ruling) or hud.short(s.result, s.m.ruling))
 		s.throws = s.throws + 1
 	end
 	if ts.mode == "done" then nextThrow(s) end
 end
 
 function scene.draw(s)
+	if s.rules or s.box then return (s.rules or s.box):draw(0, 0) end
 	if s.sheet then return sheet.draw(s.sheet) end
 	s.ts.covered = not (s.phase == "play" or s.phase == "togo" and s.tg.mode == "throw")
+	if s.baseball then s.ts.over.off = s.phase == "togo" end
 	if s.phase == "togo" and s.tg.mode ~= "throw" then
 		-- A solo verdict advances next update. Keep the pitch for that frame
 		-- instead of flashing a pass-and-play button that cannot be pressed.
@@ -1004,6 +1083,7 @@ function scene.draw(s)
 		s.card:draw(0, 0)
 		return
 	end
+	if s.phase == "ask" then return baseball.draw(s.ask) end
 	if s.phase == "over" or s.phase == "handoff" or s.phase == "pass" then
 		-- a full-screen card, built once
 		if not s.card then
@@ -1011,6 +1091,8 @@ function scene.draw(s)
 				local st = s.setup
 				s.card = rcards.change(s.changing.list, s.changing.i,
 					st.kind == "toss" and "the kubbs" or ("baton " .. st.n))
+			elseif s.phase == "over" and s.baseball then
+				s.card = tw.render.baseball.winner(s.m.game)
 			elseif s.phase == "over" then
 				s.card = rcards.winner(s.win, s.winHow, s.file ~= nil, s.fileError)
 			elseif s.phase == "pass" then

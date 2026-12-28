@@ -55,16 +55,16 @@ tw.selftest.scenarios["set-save"] = {
 			if o.set ~= nil then error("the options gave the match a set: " .. tostring(o.set)) end
 			if o.surface ~= "Grass" then error("the options gave " .. tostring(o.surface)) end
 			if o.computer ~= nil then error("PASS + PLAY gave a computer level") end
-			-- VS PLAYDATE: COMPUTER is the sixth row (after THROW TO GO since 1.1.0), club unless chosen; right makes it pro
+			-- VS PLAYDATE: COMPUTER is the last row, the seventh since GAME came first (Baseball Kubb), club unless chosen; right makes it pro
 			local v = options.new(tw.input.scripted { { n = 1 }, { press = { "up" } }, { press = { "right" } } }, "vs",
 				{ scripted = true })
 			v.choice = matchopts.valid(kept)
 			for _ = 1, 4 do options.update(v) end
-			if #v.rows ~= 6 or v.rows[6].key ~= "computer" then error("VS PLAYDATE: no COMPUTER row last") end
+			if #v.rows ~= 7 or v.rows[7].key ~= "computer" then error("VS PLAYDATE: no COMPUTER row last") end
 			if matchopts.value(matchopts.valid(kept), "computer") ~= "club" then error("COMPUTER is not club by default") end
 			local ov = options.apply(v, { vs = "B" })
 			if ov.computer ~= "pro" then error("VS PLAYDATE: COMPUTER gave " .. tostring(ov.computer)) end
-			ctx.note = "options: 5 rows, sand read as grass, no set; vs: COMPUTER row 6, pro"
+			ctx.note = "options: 5 rows, sand read as grass, no set; vs: COMPUTER row 7, pro"
 
 			-- a match saved in progress with a set, as a build with SET wrote it
 			local m = cmatch.new { start = { year = 2026, month = 11, day = 20, hour = 22, min = 10 },
