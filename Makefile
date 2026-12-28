@@ -37,9 +37,50 @@ SOURCES   := $(shell find source -type f)
 
 build: $(PDX)
 
-$(PDX): $(SOURCES)
-	@mkdir -p build
-	"$(PDC)" -sdkpath "$(SDK)" -q source $(PDX)
+# The world's step in C (native/kubbc.c, docs/notes/native.md): a library for the Simulator
+# and, when the Arm compiler is there, the device's binary. Without it the pdx still runs on a
+# Playdate, on the engine's Lua; `make release` refuses to build that. PHYSICS=lua leaves the C out.
+# pdc takes both from the source folder, so it reads a copy of source/ with them added.
+PHYSICS  ?= c
+CAPI     := $(SDK)/C_API
+ARMGCC   ?= $(firstword $(wildcard $(HOME)/Developer/arm-gnu-toolchain/bin/arm-none-eabi-gcc) $(shell command -v arm-none-eabi-gcc))
+NATIVE   := build/native
+# room for a match (10 kubbs, the king, 6 batons, 4 corner stakes) and more; past it the Lua runs
+CAPS     := -DCAP_bodies=32 -DCAP_contacts=128 -DCAP_slots=16 -DCAP_lines=64 -DCAP_cand=512
+# strict maths: the C must do the operations the Lua does, in the Lua's order
+CMATHS   := -O2 -ffp-contract=off -fno-builtin -fno-strict-aliasing -fwrapv
+CWARN    := -Wall -Wextra -Wdouble-promotion -Wno-unused-function -Wno-unused-parameter -Wno-unused-variable \
+	-Wno-unused-but-set-variable -Wno-unknown-pragmas -Wno-parentheses-equality
+CPU      := -mthumb -mcpu=cortex-m7 -mfloat-abi=hard -mfpu=fpv5-sp-d16 -D__FPU_USED=1
+CSOURCES := native/kubbc.c $(CAPI)/buildsupport/setup.c
+CFLAGS_  := $(CMATHS) $(CWARN) $(CAPS) -DTARGET_EXTENSION=1 -I$(NATIVE) -I"$(CAPI)"
+ifeq ($(PHYSICS),c)
+ifeq ($(shell uname -s),Linux)
+SIMLIB   := $(NATIVE)/pdex.so
+SIMCC    := gcc -shared -fPIC
+else
+SIMLIB   := $(NATIVE)/pdex.dylib
+SIMCC    := clang -dynamiclib -rdynamic
+endif
+BINARIES := $(SIMLIB) $(if $(ARMGCC),$(NATIVE)/pdex.elf)
+endif
+
+$(NATIVE)/phys_gen.h: tools/physics32.mjs $(wildcard native/engine/*.h)
+	"$(NODE)" tools/physics32.mjs native/engine $(NATIVE)
+
+$(NATIVE)/pdex.dylib $(NATIVE)/pdex.so: native/kubbc.c $(NATIVE)/phys_gen.h Makefile
+	$(SIMCC) $(CFLAGS_) -DTARGET_SIMULATOR=1 -o $@ $(CSOURCES) -lm
+
+$(NATIVE)/pdex.elf: native/kubbc.c $(NATIVE)/phys_gen.h Makefile
+	"$(ARMGCC)" $(CPU) $(CFLAGS_) -DTARGET_PLAYDATE=1 -falign-functions=16 -fomit-frame-pointer -mword-relocations \
+	  -fno-common -ffunction-sections -fdata-sections -Wstack-usage=2048 -nostartfiles \
+	  -T"$(CAPI)/buildsupport/link_map.ld" -Wl,--gc-sections,--no-warn-mismatch,--no-warn-rwx-segments,--emit-relocs \
+	  -o $@ $(CSOURCES) -lm
+
+$(PDX): $(SOURCES) $(BINARIES)
+	@rm -rf build/source "$(PDX)" && mkdir -p build && cp -R source build/source
+	$(if $(BINARIES),@cp $(BINARIES) build/source/)
+	"$(PDC)" -sdkpath "$(SDK)" -q build/source $(PDX)
 
 test: vendor-check test-lua test-node
 
@@ -50,7 +91,7 @@ test: vendor-check test-lua test-node
 TAG ?=
 vendor-sync:
 	"$(NODE)" tools/vendor-engine.mjs sync $(TAG)
-	git --no-pager diff --stat -- source/core engine-core.json
+	git --no-pager diff --stat -- source/core native/engine engine-core.json
 
 vendor-check:
 	"$(NODE)" tools/vendor-engine.mjs check
@@ -150,6 +191,7 @@ clean:
 # (tools/release-check.mjs; it creates no tag).
 VERSION := $(shell sed -n 's/^version=//p' source/pdxinfo)
 release:
+	@test -n "$(ARMGCC)" && test "$(PHYSICS)" = c || { echo "make release: the device's C physics needs arm-none-eabi-gcc (docs/notes/native.md)"; exit 1; }
 	"$(NODE)" tools/release-check.mjs before
 	"$(LUA)" tests/lua/run.lua tests/lua/test_version.lua
 	$(MAKE) clean

@@ -246,6 +246,9 @@ Subsystem notes moved out of `AGENTS.md` (2026-11-17). The hard rules are also i
   self-tests reach the scene through them, whichever file in `scenes/throw/` defines
   them. A field added on purpose goes into the list in the
   same pull request. One frame, the two counts.
+- `physicsc` (docs/notes/native.md): the world's step in C against the engine's Lua: eight
+  throws, whole, in slices with every live value compared, with the C turned off and on in
+  the air, and through `world.run`; every number equal. Its DONE line has us a step for both.
 - `corepieces` (game 1.3.0, docs/notes/performance.md "Engine 1.7"): in the game as built,
   every faithful switch of the 1.7 core is off, the pieces and the computer's hand are the
   core's (`device/corepieces.check`), `cpu.tune.king.step` is 0.3 and `throw.tune.halfRateM`
