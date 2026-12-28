@@ -211,3 +211,14 @@ the host, so the compare reads only counts for it.
 | Bench file | Run |
 | --- | --- |
 | `run1-simulator-build-31-engine-3.3.0-perf.json` | the performance check's `perf.json` in the Simulator |
+
+## 2026-12-28
+
+Game 3.2.0 build 31's number on main (aa4c103) with Kubb Engine 4.3.4 and the physics in C, on
+the device: the first run of the C there ([docs/notes/native.md](../docs/notes/native.md)).
+Built with GCC 9.2.1, with the linker change of #242 and a pause in the benchmark's Lua throws
+like #243's. The first try, without the pause, reset the Playdate on its watchdog.
+
+| Bench file | Run |
+| --- | --- |
+| `perf-c-aa4c103.txt`, `perf-c-aa4c103.json` | the performance check, physics in C |

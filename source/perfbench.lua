@@ -233,6 +233,9 @@ local function runThrow(y, case)
 		local nf, sum, sum2, mx = 0, 0, 0, 0
 		local upS, upM, drS, drM = 0, 0, 0, 0
 		local prevLive = false
+		-- the first live frames' update and draw, and which live frame was the longest
+		local first, slowest = {}, 0
+		tw.physics.packing = 0
 		while s.mode ~= "done" and n < 3000 do
 			local flying = s.mode == "flight"
 			throw.update(s)
@@ -245,7 +248,7 @@ local function runThrow(y, case)
 			if s.mode == "rest" then rest = true end
 			if prevLive then
 				nf, sum, sum2 = nf + 1, sum + raw, sum2 + raw * raw
-				if raw > mx then mx = raw end
+				if raw > mx then mx, slowest = raw, nf end
 			end
 			-- live flight frames: in flight and not the calm tail (where the
 			-- picture holds and frames are tailPeriod long by design)
@@ -255,6 +258,7 @@ local function runThrow(y, case)
 			if flying and tail then tailN = tailN + 1 end
 			if prevLive then
 				upS, drS = upS + t1, drS + (t2 - t1)
+				if #first < 10 then first[#first + 1] = t1 * 1000; first[#first + 1] = (t2 - t1) * 1000 end
 				if t1 > upM then upM = t1 end
 				if t2 - t1 > drM then drM = t2 - t1 end
 			end
@@ -269,6 +273,8 @@ local function runThrow(y, case)
 		r.up, r.upMax = nf > 0 and upS * 1000 / nf or 0, upM * 1000
 		r.dr, r.drMax = nf > 0 and drS * 1000 / nf or 0, drM * 1000
 		r.tail = tailN
+		r.slowest, r.packing = slowest, tw.physics.packing * 1000
+		for i = 1, 10 do r["first" .. i] = first[i] end
 		r.skipped = s.skipped or 0
 		r.mem, r.memMax = m0, mMax
 		local res = s.result
@@ -315,6 +321,10 @@ local function throwLines(y)
 				"", fmtSpread(col("up")), fmtSpread(col("upMax")), fmtSpread(col("dr")), fmtSpread(col("drMax")),
 				fmtSpread(col("starved"), "%d"), fmtSpread(col("skipped"), "%d"), fmtSpread(col("steps"), "%d"), fmtSpread(col("msStep"), "%.2f"),
 				fmtSpread(col("mem"), "%.0f"), fmtSpread(col("memMax"), "%.0f"))
+			local five = {}
+			for i = 1, 5 do five[i] = string.format("%.1f + %.1f", median(col("first" .. 2 * i - 1)), median(col("first" .. 2 * i))) end
+			lines[#lines + 1] = string.format("  %-10s first live frames, update + draw ms: %s; the longest is live frame %s; packing the world for the C %s ms",
+				"", table.concat(five, ", "), fmtSpread(col("slowest"), "%d"), fmtSpread(col("packing"), "%.1f"))
 		end
 	end
 	return lines

@@ -152,6 +152,8 @@ selftest: build
 	@rm -rf build/selftest
 	@mkdir -p build/selftest
 	@rm -rf "$(PDX)/fixtures-31" && mkdir -p "$(PDX)/fixtures-31" && cp tests/fixtures/saves/build-31/*.json "$(PDX)/fixtures-31/"
+	@# (the folder keeps its build's time, or make would take a source changed since as built)
+	@touch -r "$(PDX)/pdxinfo" "$(PDX)"
 	@rev=$$(git rev-parse HEAD) || exit 1; \
 	if [ -n "$$(git status --porcelain -- source tools Makefile tests)" ]; then rev=; fi; \
 	began=$$(date +%s); \
@@ -163,6 +165,7 @@ selftest: build
 	  "$(NODE)" tools/selftest-result.mjs "$$s" "$(GAMEDATA)" "$(OUT)" "$$rc" "$$secs" "$(SIM_TIMEOUT)" || fail=1; \
 	done; \
 	rm -rf "$(PDX)/fixtures-31"; \
+	touch -r "$(PDX)/pdxinfo" "$(PDX)"; \
 	if [ -d "$(OUT)/games" ]; then "$(NODE)" tests/node/notation-gate.mjs "$(OUT)/games" || fail=1; fi; \
 	if [ "$$rev" != "$$(git rev-parse HEAD)" ] || [ -n "$$(git status --porcelain -- source tools Makefile tests)" ]; then rev=; fi; \
 	if [ "$$fail" = 0 ] && [ -n "$$rev" ]; then \

@@ -17,6 +17,7 @@ local physics = {
 	-- the clock the C reads for itself; a throw paced by another one is stepped singly
 	clock = nil,
 	there = false,
+	packing = 0,                -- s the last throw's world took to pack and hand over
 	carried = 0, refused = 0,   -- throws, for the benchmark and the self-test
 }
 tw.physics = physics
@@ -225,7 +226,9 @@ if names then
 	function native.advance(w, wt, bt, ct, epoch, lone, pb, want, stop, clock, t0)
 		if not holds(w, pb) then
 			if held == w then physics.sync() end
+			local from = clock()
 			if not take(w, wt, bt, ct, lone, pb) then physics.refused = physics.refused + 1; return nil end
+			physics.packing = clock() - from
 			physics.carried = physics.carried + 1
 		end
 		local bodies, rec = w.bodies, pb.rec
