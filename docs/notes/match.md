@@ -234,7 +234,8 @@ scene at a time and rebuilds the System Menu for it (the scene's own item; until
   `json.encode` gives for the whole table (the self-tests compare the two at every save), and
   `playdate.datastore.read` reads them. In the soak of 2026-12-28 a 217-throw match had 116
   frames over 200 ms, one save among its slowest at 313 ms; `perfbench` times a save at turn 21
-  both ways. Not yet timed on the device. The build before it (e7c33fd) had 52 of its soak's 57
+  both ways. On the device (4.0.0 build 32) the save at turn 21 takes 34 ms, from 133 whole;
+  no soak has run on it yet. The build before it (e7c33fd) had 52 of its soak's 57
   frames over 200 ms in the one 155-throw match, whose slowest list is nearly all saves of
   297 to 312 ms; the 61- and 32-throw matches' longest saves took 175 and 144 ms.
   At the winning throw or resignation it checkpoints the final position, finish time, chosen

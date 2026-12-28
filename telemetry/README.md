@@ -229,3 +229,4 @@ like #243's. The first try, without the pause, reset the Playdate on its watchdo
 | `soak-c-e7c33fd-cut-short.txt` | an earlier start of it, stopped in match 2 by mounting the disk; its one match had 217 throws and 116 frames over 200 ms |
 | `perf-c-2625d56.txt`, `.json` and `perf-c-e7c33fd.txt`, `.json` | the performance check on the builds of the two soaks above |
 | `perf-c-b58f207-swing060.txt`, `-swing050.txt`, `-swing040.txt` | the performance check with the half circle at 60, 50 and 40 ms (`swingPeriod`; the last two are no commit) |
+| `perf-c-4.0.0-build32.txt`, `.json` | the performance check on the published 4.0.0 build 32, the first built with Arm GNU 14.2 and with the faster save |

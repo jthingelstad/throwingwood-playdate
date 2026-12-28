@@ -103,13 +103,14 @@ links to the same file. Earlier downloads remain on files.thingelstad.com.
   **Finish your current match before updating.** Games in progress on 1.7.1 cannot
   resume. Players, histories, completed games and drill records carry over.
 
-- 4.0.0 (build 32), prepared 2026-12-28, not yet published, on Kubb Engine 4.3.4.
+- [4.0.0 (build 32)](https://playdate.thingelstad.xyz/throwing-wood/downloads/ThrowingWood-4.0.0.pdx.zip), 2026-12-28,
+  on Kubb Engine 4.3.4 (SHA-256 `844e430692a5d1a94f407858ea90284555dcd0829bda1c08dd15ca16b605f713`).
   Baseball Kubb against the Playdate: GAME on the options picks KUBB or BASEBALL, and
   INNINGS sets 6 to 9. STACKING on the options plays Kubb Stacking. The physics runs in C, so a throw
   plays with fewer slow frames, and the long pause at a throw's end is split up: its landing, ruling
   and save take a frame each, and the next throw's world is made ready while the player
-  aims. A long match saves without writing its whole score sheet again (not yet timed on
-  the device). A drilled kubb's landing spot and its flight show as dots. Errors are kept in `errors.txt` with the
+  aims. A long match saves without writing its whole score sheet again (34 ms
+  at turn 21 on the device, from 133). A drilled kubb's landing spot and its flight show as dots. Errors are kept in `errors.txt` with the
   version, build and scene.
   **Finish your current match before updating.** Games in progress on 3.2.0 cannot
   resume. Players, histories, completed games and drill records carry over (build 31's own
