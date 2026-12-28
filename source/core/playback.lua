@@ -90,7 +90,16 @@ function playback.advance(pb, budget, clock, ahead)
 	local t0 = clock()
 	local stop = t0 + budget
 	local want = pb.frame + (ahead or 1000000)
-	local n = 0
+	-- (docs/NATIVE.md) the same loop in C where the host has it; a budget of nothing is one
+	-- step, which costs less here than carrying the world across
+	local n, more
+	-- If C rolled back, let Lua get through the step that ran out of room
+	-- before asking C again, even when that takes several slices.
+	if not pb.luaUntil and budget > 0 and pb.frames < want then
+		n, more = world.carry(w, "advance", pb, want, stop, clock, t0)
+	end
+	if n and not more then want = -1 end
+	n = n or 0
 	local dt = world.tune.dt
 	local last = t0
 	while pb.frames < want do
@@ -119,6 +128,7 @@ function playback.advance(pb, budget, clock, ahead)
 		if now + (now - last) * 0.5 >= stop then break end
 		last = now
 	end
+	if pb.luaUntil and w.steps >= pb.luaUntil then pb.luaUntil = nil end
 	pb.steps = pb.steps + n
 	pb.busy = pb.busy + (clock() - t0)
 	return n

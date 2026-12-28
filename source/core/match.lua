@@ -36,6 +36,7 @@ import "core/order"
 import "core/world"
 import "core/ground"
 import "core/body"
+import "core/modes"
 import "core/cpu"      -- the computer's raising by level (match.raisePolicy)
 
 local rules, notation, frame, outcome, debris = tw.rules, tw.notation, tw.frame, tw.outcome, tw.debris
@@ -83,8 +84,16 @@ function match.member(m, side, id)
 	return nil
 end
 
+-- opts.variant (4.0.0): a game mode's id (core/modes), absent for Kubb; opts.game which of its
+-- games, for a mode of several; opts.variantOptions
+-- its own options as its `options` hook normalized them.
 function match.new(opts)
 	opts = opts or {}
+	local def = nil
+	if opts.variant ~= nil then
+		def = tw.modes.get(opts.variant, opts.game)
+		if not def then error("match: no such mode (" .. tostring(opts.variant) .. ")", 0) end
+	end
 	local g = rules.new {
 		teams = opts.teams or {
 			A = { name = "Team A", players = { { name = "Player A", id = "a" } } },
@@ -93,6 +102,7 @@ function match.new(opts)
 		surface = opts.surface or "Grass", opening = opts.opening or "2-4-6", first = opts.first or "A",
 		rules = opts.rules,   -- nil: the standard rules, the only ones (Kid's went in 2.1.1)
 		stacking = opts.stacking,   -- (3.3.0) Kubb Stacking: true, else off
+		def = def, variantOptions = opts.variantOptions,
 	}
 	local m = {
 		game = g, scene = opts.scene,
@@ -108,12 +118,15 @@ function match.new(opts)
 		lineup = match.lineupOf(g, opts.teams),   -- each player's roster key and level
 		cpu = opts.cpu,           -- the sides the computer plays (match.raisePolicy), or nil
 		raising = opts.raising,   -- a policy by side (match.raisePolicy), or nil
+		variantOptions = def and opts.variantOptions or nil,   -- (4.0.0) the mode's own; not saved, as cpu
 	}
 	-- (0.17.0) a team with a computer player has its kubbs thrown by each player in turn
 	-- (core/order rotateInk), so a computer partner takes its share of the inkasts
 	for _, side in ipairs { "A", "B" } do
 		for _, e in ipairs(m.lineup[side]) do
 			if e.cpu then m.order[side].rotateInk = true end
+			-- (4.1.7) and a team of people, in a match that says so
+			if opts.drillTurns and #m.lineup[side] > 1 then m.order[side].rotateInk = true end
 		end
 	end
 	return m
@@ -502,9 +515,12 @@ function match.setup(m)
 		s.label = fmt("%s  %s %d of %d", match.teamName(side, g), n.kingShot and "king shot, baton" or "baton", n.n, n.of)
 	end
 	s.thrower = match.thrower(m)
+	s.pressHand = tw.modes.hook(g, "pressHand")
 	-- what the engine raised and placed before this throw (match.settle; 0.16.0)
 	s.settled = m.settled
 	m.setup = s
+	local hook = tw.modes.hook(g, "setup")
+	if hook then hook(m, s) end
 	return s
 end
 
@@ -562,7 +578,7 @@ function match.settleStanding(m, s)
 	-- m.ground (1.8.0), when a host sets it: the match's pitch (core/ground), seen from the
 	-- side's frame (never saved: the host makes it again from the match's seed)
 	local w = world.new { surface = s.surface or "grass", pieces = match.worldPieces(s), ground = m.ground, scene = m.scene,
-		side = s.side }
+		side = s.side, special = tw.modes.standing(m) }
 	for _, id in ipairs(wake) do world.wake(w.byId[id]) end
 	-- m.run, when a host sets it, runs the world to rest in its place: the same steps in
 	-- the same order, in slices (session/neighbours, 0.15.1). Never saved (core/save).
@@ -634,6 +650,8 @@ end
 -- so a reader need not parse the English. The words are what they always were.
 local function batonText(g, token, notes, from)
 	local parts, codes = {}, {}
+	-- (4.0.0) a game mode may play on after the king falls: then nobody has won
+	if (token == "K" or token:sub(-1) == "E") and not g.winner then return "king down", { { code = "king" } } end
 	if token == "K" then return "king down: " .. wins(g), { { code = "kingWin" } } end
 	if token:sub(-1) == "E" then return "king down early: " .. wins(g), { { code = "kingEarly" } } end
 	if token == "G" then return "resigned: " .. wins(g), { { code = "resigned" } } end
@@ -730,6 +748,8 @@ function match.resolve(m, res, illegal)
 	match.carryDebris(m, s, res, turn, sheetTurn.batons[nb + 1])
 	countTurn(m)
 	m.setup = nil
+	local hook = tw.modes.hook(g, "resolved")
+	if hook then hook(m, res, o, s) end
 	return o
 end
 
@@ -743,14 +763,15 @@ local function reach(b, x, y)
 	return b.ec*u + b.rc*math.sqrt(math.max(0, 1-u*u)) + b.rim
 end
 
-local function replaceLoose(w, b, e, stayIn)
-	local function blocker()
-		for _, other in ipairs(w.bodies) do
-			if tw.collide.depth(b,other) > 0 then return other end
-		end
+local function blocker(w, b)
+	for _, other in ipairs(w.bodies) do
+		if tw.collide.depth(b,other) > 0 then return other end
 	end
+end
+
+local function replaceLoose(w, b, e, stayIn)
 	b.z = b.z - body.lowestZ(b)
-	local first = blocker()
+	local first = blocker(w, b)
 	if first then
 		-- A separating plane gives a clear placement in one step. If
 		-- that would hit another piece, pass its support plane too.
@@ -769,7 +790,7 @@ local function replaceLoose(w, b, e, stayIn)
 				if d >= best then break end
 				b.x, b.y = x+d*u, y+d*v
 				if stayIn and not pitch.onPitch(b.x,b.y) then break end
-				other = blocker()
+				other = blocker(w, b)
 				if not other then
 					best, e.x, e.y = d, b.x, b.y
 					break
@@ -778,6 +799,27 @@ local function replaceLoose(w, b, e, stayIn)
 		end
 	end
 	b.x, b.y, e.z = e.x, e.y, b.z
+end
+
+-- The round is judged and Kubb `k` is in, so it is raised next: nothing looks again at
+-- whether it can be. Where the nearest clear spot (replaceLoose) leaves neither end in
+-- bounds, take the nearest clear one that does. With none in reach the Kubb stays where it
+-- was judged: it touches the piece put back, and is stood up from there before anything
+-- else is thrown. A spot that can be raised is never changed.
+local function keepRaisable(g, w, b, e, k, x, y)
+	local raising = tw.raising
+	local p = raising.copyPose(k.pose)
+	p.x, p.y = e.x, e.y
+	if raising.canRaise(p, k.half) then return end
+	local fixed = { obstacles = g:context(k.half, k.id).obstacles }
+	p.x, p.y = x, y
+	local q = raising.nearestClear(p, function(at)
+		if raising.probe then raising.probe() end
+		if not raising.canRaise(at, k.half) or raising.obstruction(at, fixed) then return false end
+		b.x, b.y = at.x, at.y
+		return not blocker(w, b)
+	end) or p
+	b.x, b.y, e.x, e.y = q.x, q.y, q.x, q.y
 end
 
 local function clearPutBack(m, s, res, annulled)
@@ -805,7 +847,8 @@ local function clearPutBack(m, s, res, annulled)
 	local pieces = outcome.pieces(g, "A")
 	debris.applyExact(d, pieces, "A")
 	local w = world.new{surface=match.surfaceName(g), ground=m.ground, scene=m.scene,
-		side="A", pieces=match.worldPieces{pieces=pieces, debris=debris.pieces(d, "A")}}
+		side="A", special=tw.modes.standing(m),
+		pieces=match.worldPieces{pieces=pieces, debris=debris.pieces(d, "A")}}
 	local function blocked(b)
 		if annulled then
 			if b.id ~= s.batonId then return false end
@@ -826,7 +869,10 @@ local function clearPutBack(m, s, res, annulled)
 		for _, k in ipairs(g:onPitch()) do
 			local e = d.exact[k.id]
 			if k.kind == "field" and k.half ~= s.side and e and blocked(w.byId[k.id]) then
+				local x, y = e.x, e.y
 				replaceLoose(w, w.byId[k.id], e)
+				-- (with a rethrow to come the next judgment rules on where it lies)
+				if g.phase == "raise" and not k.pose.standing then keepRaisable(g, w, w.byId[k.id], e, k, x, y) end
 				k.pose.x, k.pose.y = e.x, e.y
 				e.ex, e.ey = e.x, e.y
 			end
@@ -926,12 +972,23 @@ function match.carryDebris(m, s, res, turn, batonRec)
 	if tw.raising.tune.clearPlacements > 0 then clearPutBack(m, s, res, putBack) end
 end
 
--- Resign: the team on turn gives up (DESIGN 7: `G` on its own turn).
-function match.resign(m)
+-- Resign: the team on turn gives up (DESIGN 7: `G` on its own turn). The other team may
+-- only where the raising cannot be finished (Game:cannotRaise): its turn begins, and it
+-- gives up on that. now (4.0.15, a game mode's match only): the side gives up where the
+-- game stands, whoever's turn it is.
+function match.resign(m, side, now)
 	local g = m.game
 	if g.phase == "over" then return false end
-	local side = g.attacker
-	g:resign(side, order.thrower(orderOf(m), g))
+	side = side or g.attacker
+	if now then
+		g:concede(side)
+	else
+		if side ~= g.attacker then
+			g:passStuckTurn()
+			countTurn(m)
+		end
+		g:resign(side, order.thrower(orderOf(m), g))
+	end
 	m.setup = nil
 	debris.clear(m.debris)
 	m.text = match.teamName(side, g) .. " resigned: " .. wins(g)
@@ -1014,6 +1071,7 @@ function match.togoSetup(m, side)
 		n = 1, of = 1, batonId = "togo" .. side, togo = true, markerNear = 2 }
 	s.label = fmt("%s  throw to go", match.teamName(side, g))
 	s.thrower = match.togoThrower(m, side)
+	s.pressHand = tw.modes.hook(g, "pressHand")
 	return s
 end
 
@@ -1031,7 +1089,8 @@ function match.setFirst(m, side, how)
 		teams[sd] = { name = g.teams[sd].name, players = ps }
 	end
 	local ng = rules.new { teams = teams, surface = g.surface, opening = g.opening, first = side, rules = g.rules,
-		raisePolicy = g.raisePolicy, stacking = g.stacking }
+		raisePolicy = g.raisePolicy, stacking = g.stacking,
+		def = tw.modes.of(g), variantOptions = m.variantOptions }
 	for _, sd in ipairs { "A", "B" } do
 		for i, p in ipairs(g.teams[sd].players) do ng.teams[sd].players[i].id = p.id end
 	end

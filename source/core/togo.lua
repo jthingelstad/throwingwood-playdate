@@ -45,6 +45,8 @@ togo.tune = {
 	-- under a person's at the same spot on the meter of the same standing.
 	markerShort = 1.4,                        -- m: a person's starting circle
 	arc = true,                               -- a person's baton starts on togo.arc()
+	count = 3000,                             -- ms: 3, 2, 1, before both sides swing (4.3.0)
+	misses = 3,                               -- the round that neither side swings in which gives A the first turn
 	-- (1.12.0: beginner 1.25 -> 1.8 once its baton took the hand with its tilt apart, whose
 	-- steadier tilt sends its long batons into the king more often)
 	short = { beginner = 1.8, club = 1.25, pro = 1.4 }, -- m: the computer's aim by level
@@ -94,9 +96,15 @@ function togo.mm(gap)
 	return floor(gap * 1000 + 0.5)
 end
 
--- The verdict for both batons: e = { A = { gap, toppled }, B = { gap, toppled } }.
+-- The verdict for both batons: e = { A = { gap, toppled }, B = { gap, toppled } }. (4.3.0) A side
+-- whose thrower let the swing go by is { missed = true }: it loses to a baton that leaves the
+-- king standing, and with neither side good both throw again.
 function togo.decide(e)
 	local a, b = e.A, e.B
+	if a.missed or b.missed then
+		if (a.missed or a.toppled) and (b.missed or b.toppled) then return { how = "again", why = "missed" } end
+		return { first = a.missed and "B" or "A", how = "missed" }
+	end
 	if a.toppled and b.toppled then return { how = "again", why = "both king" } end
 	if a.toppled then return { first = "B", how = "king" } end
 	if b.toppled then return { first = "A", how = "king" } end
@@ -119,21 +127,26 @@ function togo.cpuThrow(s, r, level, scale)
 	local lname = level or (s.thrower and s.thrower.level) or at.tune.level
 	if not plan.levels[lname] then lname = at.tune.level end
 	local handScale, lv, apart = at.batonHand(lname)
-	scale = (scale or 1) * handScale
 	local tx, ty = togo.target(lname)
 	local q = { level = lv, surface = s.surface, law = s.law, projectile = "baton", aimZ = 0,
 		px = 0, py = s.lineY or 0, tx = tx, ty = ty, release = togo.arc() }
-	local sol = at.solve(q)
-	local sw = at.swing(sol, r, scale, {})
-	local handTilt = nil
-	if apart then
-		handTilt = at.handTilt(r, lname, sw.pull)
-		if scale <= 0 then handTilt = 0 end
+	local sol, sw, L, clock
+	if at.presses(s) then
+		sol, sw, L, clock = at.pressed(s, q, r, lname, scale or 1)
+	else
+		scale = (scale or 1) * handScale
+		sol = at.solve(q)
+		sw = at.swing(sol, r, scale, {})
+		local handTilt = nil
+		if apart then
+			handTilt = at.handTilt(r, lname, sw.pull)
+			if scale <= 0 then handTilt = 0 end
+		end
+		L = at.release(q, sol, sw, { projectile = "baton", tilt = 0, nerves = scale > 0 and r or nil,
+			handTilt = handTilt })
 	end
-	local L = at.release(q, sol, sw, { projectile = "baton", tilt = 0, nerves = scale > 0 and r or nil,
-		handTilt = handTilt })
 	return { x = q.px, y = q.py, swivel = L.swivel, loftDeg = L.loft, speed = L.speed, tumbleRate = L.tumble,
-		tilt = L.tilt, legal = L.legal, plan = sol, swing = sw, launch = L, on = nil, tx = tx, ty = ty, tip = L.tip }
+		tilt = L.tilt, legal = L.legal, plan = sol, swing = sw, launch = L, clock = clock, on = nil, tx = tx, ty = ty, tip = L.tip }
 end
 
 -- The words for a verdict (the game file's [Engine:first], the session's text): e as
@@ -141,12 +154,18 @@ end
 function togo.text(e, v, rounds)
 	local function one(side)
 		local x = e[side]
+		if x.missed then return "Team " .. side .. " no throw" end
 		if x.toppled then return "Team " .. side .. " king down" end
 		return string.format("Team %s %.2f m", side, togo.mm(x.gap) / 1000)
 	end
 	local s = "throw to go: " .. one("A") .. ", " .. one("B")
 	if rounds and rounds > 1 then s = s .. "; " .. rounds .. " rounds" end
 	return s
+end
+
+-- (4.0.15) The same for a throw to go `side` gave up (session/togo applyTogoForfeit).
+function togo.forfeitText(side, rounds)
+	return "throw to go: Team " .. side .. " forfeit" .. (rounds > 1 and "; " .. rounds .. " rounds" or "")
 end
 
 tw.togo = togo

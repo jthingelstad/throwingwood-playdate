@@ -11,6 +11,7 @@
 import "core/tw"
 import "core/rules"
 import "core/notation"
+import "core/modes"
 
 local rules, notation = tw.rules, tw.notation
 
@@ -20,27 +21,41 @@ local save = {}
 -- (docs/PLAYERS.md); a version 1 save is not resumed (Jamie, 2026-11-15)
 save.version = 2
 
-local function plain(v, seen, path)
+-- Only errors need the dotted path. Keep its keys on one stack per copy.
+local function location(path, depth)
+	local text = ""
+	for i = 1, depth do
+		local k = path[i]
+		text = text .. (type(k) == "number" and ("[" .. k .. "]") or ("." .. k))
+	end
+	return text
+end
+
+local function plain(v, seen, path, depth)
 	local t = type(v)
 	if t == "number" or t == "string" or t == "boolean" or t == "nil" then return v end
-	if t ~= "table" then error("save: a " .. t .. " at " .. path) end
-	if seen[v] then error("save: a table met twice at " .. path) end
+	if t ~= "table" then error("save: a " .. t .. " at " .. location(path, depth)) end
+	if seen[v] then error("save: a table met twice at " .. location(path, depth)) end
 	seen[v] = true
-	local n, keys = #v, 0
-	for _ in pairs(v) do keys = keys + 1 end
-	local out = {}
+	local n, out = #v, {}
 	if n > 0 then
-		if keys ~= n then error("save: a list with named keys at " .. path) end
-		for i = 1, n do out[i] = plain(v[i], seen, path .. "[" .. i .. "]") end
+		local keys = 0
+		for _ in pairs(v) do keys = keys + 1 end
+		if keys ~= n then error("save: a list with named keys at " .. location(path, depth)) end
+		for i = 1, n do
+			path[depth + 1] = i
+			out[i] = plain(v[i], seen, path, depth + 1)
+		end
 	else
 		for k, x in pairs(v) do
-			if type(k) ~= "string" then error("save: a " .. type(k) .. " key at " .. path) end
-			out[k] = plain(x, seen, path .. "." .. k)
+			if type(k) ~= "string" then error("save: a " .. type(k) .. " key at " .. location(path, depth)) end
+			path[depth + 1] = k
+			out[k] = plain(x, seen, path, depth + 1)
 		end
 	end
 	return out
 end
-save.plain = function(v) return plain(v, {}, "") end
+save.plain = function(v) return plain(v, {}, {}, 0) end
 
 -- Hands writer(d) what a resume needs of match `m`, plus `opts` (the match
 -- scene's options: names, teams, vs, autoSettle, wind, and set when the caller has one:
@@ -90,7 +105,17 @@ function save.unpack(d)
 	if type(d) ~= "table" or d.v ~= save.version or type(d.game) ~= "table" then
 		return nil, "not a saved match of this version"
 	end
-	local g = setmetatable(d.game, rules.Game)
+	-- (4.0.0) a mode's game takes its definition's Game; a mode this engine lacks, or
+	-- another revision of it, is not one it can play
+	local v = d.game.variant
+	local def = nil
+	if v ~= nil then
+		if type(v) ~= "table" then return nil, "not a saved match of this version" end
+		local why = tw.modes.versionRefusal(v.id, v, true)
+		if why then return nil, why end
+		def = tw.modes.get(v.id, v.game)
+	end
+	local g = setmetatable(d.game, def and def.Game or rules.Game)
 	local sheet = g.sheet
 	if sheet then
 		setmetatable(sheet, notation.Sheet)

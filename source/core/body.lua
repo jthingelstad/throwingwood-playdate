@@ -59,6 +59,7 @@ body.weights = tw.piece.legacy.weights
 
 -- The mass a new body of kind k (named kind) gets.
 function body.massOf(kind, k)
+	if k.times then return body.massOf(kind, body.kinds[kind]) * k.times end   -- (body.longer)
 	if body.tune.realWeights > 0 and body.weights[kind] then return body.weights[kind] end
 	return k.mass
 end
@@ -95,6 +96,51 @@ function body.rodRim(b, rho)
 	b.rim, b.rc, b.ec = rho, b.r - rho, b.hl + b.r - rho
 	b.radius = sqrt(b.ec * b.ec + b.rc * b.rc) + rho
 	b.rimN = (body.tune.rimPoints >= 8) and 8 or 4
+end
+
+-- (world.new's special.baton) The shape of a rod of `kind` `times` as long: the same wood and
+-- thickness, so `times` the mass. Kept, one a kind and a length.
+local longer = {}
+function body.longer(kind, times)
+	local key = kind .. times
+	local k = longer[key]
+	if not k then
+		k = {}
+		for f, v in pairs(body.kinds[kind]) do k[f] = v end
+		k.length = k.length * times
+		k.hl = k.length / 2 - k.r
+		k.times = times
+		longer[key] = k
+	end
+	return k
+end
+
+-- (world.new's special.shield) Hold a body where it is: infinite mass, as a fixture's.
+function body.fix(b)
+	b.static, b.held, b.awake = true, true, false
+	b.im, b.iIx, b.iIy, b.iIz = 0, 0, 0, 0
+	b.i11, b.i12, b.i13, b.i22, b.i23, b.i33 = 0, 0, 0, 0, 0, 0
+end
+
+-- Collision detection only reads these points. Keep one section per kind,
+-- checking the actual dimensions since a tune or a custom shape can change.
+local rings = {}
+local function collisionRing(kind, k)
+	if kind ~= "kubb" and kind ~= "king" then return tw.piece.ring(k, k.endRadius) end
+	local a = rings[kind]
+	if a and a.hx == k.hx and a.hy == k.hy and a.side == k.sideRadius
+		and a.inset == k.endRadius and a.segments == tw.piece.segments then
+		return a.points
+	end
+	local points = tw.piece.ring(k, k.endRadius)
+	rings[kind] = { hx = k.hx, hy = k.hy, side = k.sideRadius, inset = k.endRadius,
+		segments = tw.piece.segments, points = points }
+	return points
+end
+
+-- A list constructor allocates exactly 24 pair-contact slots in one go.
+local function warmSlots(v)
+	return { v,v,v,v,v,v,v,v, v,v,v,v,v,v,v,v, v,v,v,v,v,v,v,v }
 end
 
 function body.new(kind, id, shape)
@@ -152,7 +198,7 @@ function body.new(kind, id, shape)
 	if k.shape == 1 and not k.static then
 		if body.tune.rounded > 0 and k.sideRadius then
 			b.sideRadius, b.endRadius = k.sideRadius, k.endRadius
-			b.ring = tw.piece.ring(k, k.endRadius)
+			b.ring = collisionRing(kind, k)
 			if k.crownCut and body.tune.crown>0 then b.crown = tw.piece.crown(k) end
 		elseif body.tune.bevel > 0 then b.bevel = body.tune.bevelSize end
 	end
@@ -170,11 +216,8 @@ function body.new(kind, id, shape)
 	end
 	-- (world.tune.islands) the pair contacts' warm starts, by partner and feature: made with
 	-- the body and filled in place, so a step makes no tables (24 slots, grown only past them)
-	local pw = { n = 0, S = {}, F = {}, B = {}, N = {}, X = {}, Y = {}, Z = {} }
-	for i = 1, 24 do
-		pw.S[i], pw.F[i], pw.B[i], pw.N[i], pw.X[i], pw.Y[i], pw.Z[i] = -1, 0, false, 0, 0, 0, 0
-	end
-	b.pw = pw
+	b.pw = { n = 0, S = warmSlots(-1), F = warmSlots(0), B = warmSlots(false),
+		N = warmSlots(0), X = warmSlots(0), Y = warmSlots(0), Z = warmSlots(0) }
 	body.updateDerived(b)
 	return b
 end
