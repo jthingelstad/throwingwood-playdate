@@ -224,3 +224,4 @@ like #243's. The first try, without the pause, reset the Playdate on its watchdo
 | `perf-c-aa4c103.txt`, `perf-c-aa4c103.json` | the performance check, physics in C |
 | `perf-lua-d928a00.txt`, `perf-lua-d928a00.json` | the same check with the engine's Lua (`PHYSICS=lua`), at d928a00 |
 | `soak-c-aa4c103.txt` | three whole matches (`tw.soak`), physics in C, on the build of the first row |
+| `soak-c-2625d56.txt` | the same soak (other seeds) with a throw's end split into frames and its world made ready in the aim |

@@ -32,6 +32,11 @@ aim) were the soak's own: a scripted match has the engine raise a turn's kubbs i
 (8 take 353 to 361 ms there), while a played match raises them one at a time in the raising
 view, or all at once only behind SKIP. The soak's report now names it ("scripted raise").
 
+The same soak on 2625d56 (other seeds): 15 frames over 200 ms in 231 throws, where it was 156
+in 285, and none of the slowest is a landing any more. Fifteen of the 18 slowest listed are
+at the step from rest to the aim, 3 are saves (156 to 205 ms while the picture is still; the
+benchmark's save is 73 ms, and why these took longer is not measured).
+
 The time saved is not spent on a smoother half circle: at a `swingPeriod` of 50 or 40 ms the
 throws got longer ([presentation.md](presentation.md)). No budget, frame period or physics
 switch has been changed.

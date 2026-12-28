@@ -1,0 +1,34 @@
+
+soak 2026-12-28 09:20: 3 matches, max 24 turns; memory 2583 KB
+match 1 (seed 851786453): finished; turn 12, throws 100, winner B (king)
+  frames 12094, over 100 ms 275, over 200 ms 10; memory 2234 KB -> 2450 KB after collection, most 3102 KB
+  save checks 14, failed 0
+  slowest ms:
+    277 play/rest -> aim (update 221, phys 0 in 0 steps, draw 55; awake 0 of 0; mem +136 KB)
+    269 play/rest -> aim (update 215, phys 0 in 0 steps, draw 52; awake 0 of 0; mem +131 KB)
+    251 play/rest -> aim (update 193, phys 0 in 0 steps, draw 56; awake 0 of 0; mem +110 KB)
+    242 play/rest -> aim (update 188, phys 0 in 0 steps, draw 53; awake 0 of 0; mem +112 KB)
+    241 play/rest -> aim (update 187, phys 0 in 0 steps, draw 51; awake 0 of 0; mem +112 KB)
+    239 play/rest -> aim (update 185, phys 0 in 0 steps, draw 53; awake 0 of 0; mem +112 KB)
+match 2 (seed 851786870): finished; turn 9, throws 75, winner A (king)
+  frames 9018, over 100 ms 200, over 200 ms 4; memory 2450 KB -> 2460 KB after collection, most 3026 KB
+  save checks 10, failed 0
+  slowest ms:
+    271 play/rest -> aim (update 220, phys 0 in 0 steps, draw 50; awake 0 of 0; mem +129 KB)
+    240 play/rest -> aim (update 196, phys 0 in 0 steps, draw 43; awake 0 of 0; mem +107 KB)
+    235 play/rest -> aim (update 186, phys 0 in 0 steps, draw 48; awake 0 of 0; mem +112 KB)
+    205 play/rest, save (update 195, phys 0 in 0 steps, draw 7; awake 1 of 16; mem +12 KB)
+    198 play/rest -> aim (update 148, phys 0 in 0 steps, draw 48; awake 0 of 0; mem +86 KB)
+    195 play/rest -> aim (update 147, phys 0 in 0 steps, draw 45; awake 0 of 0; mem +86 KB)
+match 3 (seed 851787179, Beginner): finished; turn 9, throws 56, winner A (king)
+  frames 7592, over 100 ms 109, over 200 ms 1; memory 2459 KB -> 2459 KB after collection, most 2983 KB
+  save checks 7, failed 0
+  slowest ms:
+    381 play/rest -> aim (update 331, phys 0 in 0 steps, draw 49; awake 0 of 0; mem +127 KB)
+    189 play/rest -> aim (update 148, phys 0 in 0 steps, draw 40; awake 0 of 0; mem +83 KB)
+    164 play/rest, save (update 156, phys 0 in 0 steps, draw 6; awake 1 of 18; mem +11 KB)
+    156 play/rest, save (update 149, phys 0 in 0 steps, draw 5; awake 1 of 18; mem +12 KB)
+    153 play/rest -> aim (update 107, phys 0 in 0 steps, draw 45; awake 0 of 0; mem +66 KB)
+    153 play/rest -> aim (update 108, phys 0 in 0 steps, draw 44; awake 0 of 0; mem +63 KB)
+soak summary: 3 matches, 0 ended by an error, 28704 frames, 15 over 200 ms, 16.0 min
+soak done
