@@ -711,6 +711,7 @@ local function startLines(y)
 	local lines = { string.format("match start (ms, %d each; median [min-max]):", perf.tune.startReps) }
 	local scene = tw.scenes.match
 	local fresh, saveW, resume = {}, {}, {}
+	local longAll, longW = {}, {}
 	local ok, err = pcall(function()
 		for i = 1, perf.tune.startReps do
 			collectgarbage("collect")
@@ -741,11 +742,30 @@ local function startLines(y)
 			scene.draw(rs)
 			resume[i] = msNow() - t2
 			y()
+			-- the same match at turn 21: its save as one table, then as the game writes it
+			local g2 = m.game
+			while g2.turn < 21 do
+				cmatch.settle(m)
+				if g2:need().kind == "toss" then g2:toss({ x = 0, y = 6, standing = false, angle = 0 })
+				else g2:throwBaton({}) end
+				y()
+			end
+			local t3 = msNow()
+			tw.save.write(m, { vs = "B" }, function(d) playdate.datastore.write(d, KEY) end)
+			longAll[i] = msNow() - t3
+			y()
+			for _ = 1, 2 do   -- (the second has the finished turns' text, as every throw but a resume's first)
+				local t4 = msNow()
+				tw.save.write(m, { vs = "B" }, function(d) scene.writeMatch(d, KEY) end)
+				longW[i] = msNow() - t4
+				y()
+			end
 		end
 	end)
 	playdate.datastore.delete(KEY)
 	if not ok then return { "match start error: " .. tostring(err) } end
 	lines[#lines + 1] = "  new match " .. fmtSpread(fresh, "%d") .. "; save " .. fmtSpread(saveW, "%d") .. "; resume (read, unpack, scene) " .. fmtSpread(resume, "%d")
+	lines[#lines + 1] = "  save at turn 21: whole " .. fmtSpread(longAll, "%d") .. "; as the game writes it " .. fmtSpread(longW, "%d")
 	return lines
 end
 

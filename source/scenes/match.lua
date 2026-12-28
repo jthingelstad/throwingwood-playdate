@@ -93,6 +93,7 @@ import "core/wind"
 import "matchfinish"
 import "device/enginetune"
 import "device/savetag"
+import "device/matchsave"
 import "scenes/baseball"
 
 local gfx <const> = playdate.graphics
@@ -284,11 +285,21 @@ local function finishMatch(s)
 	return ok
 end
 
+-- The match in progress to its save file: the file playdate.datastore reads back, written
+-- from device/matchsave's text so that a long match saves as fast as a short one.
+function scene.writeMatch(d, key)
+	local pieces = tw.matchsave.pieces(d, json.encode)
+	local f = playdate.file.open(key .. ".json", playdate.file.kFileWrite)
+	if not f then return playdate.datastore.write(d, key) end
+	for i = 1, #pieces do f:write(pieces[i]) end
+	f:close()
+end
+
 local function persist(s)
 	if cmatch.over(s.m) then return finishMatch(s) end
 	local key = saveKeyOf(s)
 	if not key then return end
-	writeSave(s, function(d) playdate.datastore.write(d, key) end)
+	writeSave(s, function(d) scene.writeMatch(d, key) end)
 	if s.oldRaise then
 		s.oldRaise = false
 		playdate.datastore.delete(scene.raiseKey(key))

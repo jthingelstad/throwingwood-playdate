@@ -67,7 +67,7 @@ nothing else without asking. On Linux (the cloud environment) the Makefile uses
 ## The core is vendored: the Playdate's own modules
 
 - Playdate-only pure modules live in `source/device/` (`version`, `readyworld`, `crank`, `frametel`,
-  `microbench`, `namepick`, `enginetune`, `batonhand`, `corepieces`, `savetag`, `timedcrank`,
+  `microbench`, `namepick`, `enginetune`, `batonhand`, `corepieces`, `savetag`, `matchsave`, `timedcrank`,
   `errlog`, `savekeys`, `lineorder`, `arcpoint`, `feedback`, `raisebudget`, `physics`), tested on the desktop like the core and kept
   free of `playdate.*`.
   Drawing, input and files live in `main.lua`, `input.lua`, `recorder.lua`, `scenes/`,

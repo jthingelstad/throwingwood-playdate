@@ -228,6 +228,13 @@ scene at a time and rebuilds the System Menu for it (the scene's own item; until
   ruled on (at rest, so leaving for the title during the rest hold cannot give the throw
   back), before every settle step and after every raise and punishment kubb placed by hand
   the match scene saves the match in progress (`scene.persist` to `playdate.datastore` "match").
+  The file is written by `scene.writeMatch` from `device/matchsave`: the score sheet is most of
+  a long match's save (about 2.7 KB more every 40 throws) and a finished turn never changes, so
+  each one's text is made once and kept, and a save encodes only the rest. The bytes are what
+  `json.encode` gives for the whole table (the self-tests compare the two at every save), and
+  `playdate.datastore.read` reads them. In the soak of 2026-12-28 a 217-throw match had 116
+  frames over 200 ms, one save among its slowest at 313 ms; `perfbench` times a save at turn 21
+  both ways. Not yet timed on the device.
   At the winning throw or resignation it checkpoints the final position, finish time, chosen
   filename and notation before installing the game file, player histories and roster totals.
   Only then does it clear the resume save. An interrupted finish opens on the winner card

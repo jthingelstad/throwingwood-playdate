@@ -240,11 +240,14 @@ function soak.update(st)
 			-- (scenes/settle), so a player never waits for this
 			local settled = st.m0 == "rest" and st.m1 == "aim" and st.ms.m.settled
 			if settled then what = what .. ", scripted raise of " .. settled.raised end
+			-- (a crowded raise is spread over updates, which this frame's time takes in)
+			local yields = tw.raisebudget.yields
+			if yields ~= (st.yields or 0) then what = what .. ", " .. yields - (st.yields or 0) .. " pauses" end
 			noteFrame(st, dt, string.format("%s (update %.0f, phys %.0f in %.0f steps, draw %.0f; awake %.0f of %.0f; mem %+.0f KB)",
 				what, f.update, f.phys, f.steps, f.draw, f.awake, f.bodies, f.mem))
 		end
 	end
-	st.last = now
+	st.last, st.yields = now, tw.raisebudget.yields
 	-- what this frame is doing, for the slowest-frames list: the phase and
 	-- throw mode at its start and at its end (a throw's landing frame reads
 	-- play/flight -> rest). No strings are made unless the frame is listed.
