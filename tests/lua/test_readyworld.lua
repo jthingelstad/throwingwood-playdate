@@ -41,6 +41,34 @@ test("readyworld: the same throw, however far the aim got", function()
 	end
 end)
 
+-- every plain field and list of numbers of a body, as text
+local function fields(b)
+	local out = {}
+	for k, v in pairs(b) do
+		if type(v) == "table" and k ~= "propBy" then
+			local t = {}
+			for i, x in pairs(v) do t[#t + 1] = tostring(i) .. ":" .. (type(x) == "table" and "t" or tostring(x)) end
+			table.sort(t)
+			v = table.concat(t, ",")
+		end
+		out[#out + 1] = tostring(k) .. "=" .. tostring(v)
+	end
+	table.sort(out)
+	return table.concat(out, "\n")
+end
+
+test("readyworld: its bodies, stakes included, are world.new's field for field", function()
+	local list = items()
+	local want = world.new { surface = "grass", windX = 0.5, windY = 0, pieces = list }
+	for _, steps in ipairs { 0, 3, 200 } do
+		local r = nil
+		for _ = 1, steps do r = ready.step(r, "grass", 0.5, 0, list, #list, nil) end
+		local w = ready.take(r, "grass", 0.5, 0, list, #list)
+		expect.eq(w.n, want.n)
+		for i = 1, w.n do expect.eq(fields(w.bodies[i]), fields(want.bodies[i])) end
+	end
+end)
+
 test("readyworld: it ends, and a piece that moved, the wind or a shorter pitch starts anew", function()
 	local list, r, more, n = items(), nil, true, 0
 	while more do

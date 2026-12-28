@@ -27,7 +27,10 @@ the longest in all five throws, with packing 52 to 72 ms of it.
 Three whole matches on the C (`tw.soak`, 285 throws, 21 minutes) had no error, 39 good save
 checks and flat memory (2,464 KB after each match). 156 frames took over 200 ms: 16 of the 18
 slowest were the end of a throw, whose landing, ruling and save now take a frame each
-([match.md](match.md) "The end of a throw"), and two the step from rest to the next aim.
+([match.md](match.md) "The end of a throw"). The other two (366 and 360 ms, rest to the next
+aim) were the soak's own: a scripted match has the engine raise a turn's kubbs in one frame
+(8 take 353 to 361 ms there), while a played match raises them one at a time in the raising
+view, or all at once only behind SKIP. The soak's report now names it ("scripted raise").
 
 The time saved is not spent on a smoother half circle: at a `swingPeriod` of 50 or 40 ms the
 throws got longer ([presentation.md](presentation.md)). No budget, frame period or physics
@@ -36,14 +39,22 @@ switch has been changed.
 ## Ready before the throw
 
 `source/device/readyworld.lua` makes the next throw's world while the player (or the
-Playdate) aims: one piece built and packed a frame, from `throw.getReady`. The release takes
+Playdate) aims, a step a frame, from `throw.getReady`: the empty world, the six stakes, the
+parts that are the same for every throw (`physics.readyPart`: the tunes and the surface),
+then each piece. The release takes
 that world, adds what the aim had no time for and launches, so the first flight frame packs
 the thrown piece alone. Only what cannot change is packed early: a piece at rest, before the
 world's first step. A new pitch (`throw.setPieces`, `throw.standUp`) starts over, and at the
 release every piece is compared with the pitch, with the surface and the wind; if one
 differs the world is made afresh, as before. In every self-test each piece packed early is
-compared byte for byte with a fresh one (`physics.checking`). Not yet timed on the device:
-`perfbench` prints the packing left in the throw and the longest piece in the aim.
+compared byte for byte with a fresh one (`physics.checking`).
+
+On the device (2625d56, 2026-12-28) the slowest frame of the five throws fell from 90 to 119
+ms to 56 to 73 ms, and packing in the throw from 52 to 72 ms to 18 to 22 ms. That version made
+the empty world and its stakes in one step, 27 ms in one frame of the aim (on top of the
+Playdate's choice of throw, already its longest), and left the fixed parts in the throw. Both
+are now spread over the aim, and the frame that chooses does none of it; not yet timed on the
+device. `perfbench` prints the packing left in the throw, and the longest step in the aim.
 
 ## The parts
 

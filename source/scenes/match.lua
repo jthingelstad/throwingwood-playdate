@@ -1074,8 +1074,9 @@ function scene.update(s)
 			s.cpuAim = autothrow.choose(s.setup, s.cpuRng, scene.tune.cpuScatter, throw.levelFor(ts))
 			ts.watching = true
 			throw.showAim(ts, s.cpuAim)
+		else
+			throw.getReady(ts)   -- (not in the frame that chose: the longest of its turn)
 		end
-		throw.getReady(ts)
 		s.cpuWait = s.cpuWait + ts.input:dt() * s.watch.speed
 		if s.watch.skipping or s.cpuWait >= (s.opts.cpuThink or scene.tune.cpuThink) then
 			s.cpuWait = 0
